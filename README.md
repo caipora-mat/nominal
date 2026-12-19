@@ -18,6 +18,7 @@ Nominal/
   Core/
     Name.lean             # Name typeclass (DecidableEq + Infinite)
     FinitePerm.lean       # FinitePerm α ≤ Equiv.Perm α
+    Instances.lean        # Name instances for ℕ and String
   Set.lean                # re-exports Set.*
   Set/
     PermType.lean         # PermType typeclass + instances
@@ -60,6 +61,13 @@ Nominal/
       Equivariance.lean   # solve commutes with renaming of atoms and metavariables
       NominalSet.lean     # solve as a morphism of nominal sets
       NominalSetVar.lean  # the same over metavariables, on the synonym ByVar
+    Derivation.lean       # freshness and α-equivalence as inductive rules, with reflection
+    Pretty.lean           # paper-style printing of terms, contexts, substitutions, results
+    Concrete.lean         # String instance of the syntax; nom{…}, nom[…] and #unify
+NominalTest.lean          # test suite, run by `lake test`
+NominalTest/
+  Pretty.lean             # printing and quotation syntax
+  Unification.lean        # solve on concrete problems, with expected outputs
 ```
 
 ## Key API
@@ -104,12 +112,34 @@ deferred obligations. The whole specification is executable.
 | Morphism of nominal sets | `UnifProblem.solve_isEquivariant`, `ntm.instNominal` |
 | Morphism of nominal sets (metavariables) | `UnifProblem.solve_isEquivariant_var`, `ntm.instNominalVar` |
 
+### Trying it out
+
+`Nominal.Concrete` instantiates the syntax with `String` for function symbols, metavariables
+and atoms, and adds a quotation syntax close to the paper notation. Inside `nom{…}` and
+`nom[…]`, lowercase identifiers are atoms, uppercase identifiers are metavariables,
+`(a b)(c d)·X` is a suspension (the rightmost swap is applied first), `f(t₁, …, tₙ)` is an
+application and `⟨a⟩t` is an abstraction.
+
+```lean
+import Nominal
+open Nominal Nominal.Concrete
+
+#unify nom[⟨a⟩X ≈? ⟨b⟩Y]            -- Γ = {a # Y}, σ = [X ↦ (b a)·Y]
+#unify nom[a #? X, X ≈? f(Y, a)]   -- fail
+#eval nom{⟨a⟩f(X, (a b)·Y)}        -- ⟨a⟩f(X, (a b)·Y)
+```
+
+`#unify P` prints the result of `UnifProblem.solve P`. Printing is available for any atom and
+metavariable types with `ToString` (contexts also need `LinearOrder`, since they are printed
+sorted): see `ntm.toString`, `Context.toString`, `Subst.toString` and `formatSolution`.
+
 **Design note:** `PFun α X Y` wraps `X → Y` with the conjugation action to avoid a diamond with Mathlib's `Pi.instSMul`.
 
 ## Build
 
 ```bash
-lake build
+lake build   # the library
+lake test    # the NominalTest suite
 ```
 
 ## References
