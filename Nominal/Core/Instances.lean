@@ -1,5 +1,6 @@
 import Nominal.Core.Name
 import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Data.String.Basic
 
 /-!
 # Concrete name types
@@ -10,8 +11,7 @@ Instances of `Name` for the usual concrete types, so that the library can be use
 ## Instances
 
 * `Name ℕ` — natural numbers as atoms.
-* `Name String` — strings as atoms; this is the atom type of the concrete layer
-  `Nominal.Concrete` and of its quotation syntax `nom{ … }`.
+* `Name String` — strings as atoms; used by the test suite `NominalTest`.
 -/
 
 namespace Nominal.Core

@@ -1,4 +1,4 @@
-import Nominal.Syntax.Concrete
+import NominalTest.Concrete
 
 /-!
 # Regression tests for `UnifProblem.solve`
@@ -15,7 +15,7 @@ set_option linter.hashCommand false
 
 namespace NominalTest
 
-open Nominal Nominal.Concrete
+open Nominal
 
 /-- `solve P` returns a pair `(Γ, σ)` and `Γ ⊢ Pσ`. -/
 def solvesItself (P : UProblem) : Bool :=

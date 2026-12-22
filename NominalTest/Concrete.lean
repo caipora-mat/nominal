@@ -9,6 +9,9 @@ import Mathlib.Data.String.Basic
 A concrete instance of the syntax, with `String` as the type of function symbols,
 metavariables and atoms, and a quotation syntax that follows the paper notation.
 
+This is a helper for writing readable tests. It lives in the test library, not in `Nominal`,
+so that its tokens (`nom{`, `nom[`, `≈?`, `#?`, `#unify`) do not reach users of the library.
+
 ## Quotation syntax
 
 Inside `nom{ … }` (a term) and `nom[ … ]` (a unification problem):
@@ -35,13 +38,13 @@ The command `#unify P` runs `UnifProblem.solve` on `P` and prints the result, e.
 
 ## Main definitions
 
-* `Nominal.Concrete.Term`, `Nominal.Concrete.Constr`, `Nominal.Concrete.UProblem`
+* `NominalTest.Term`, `NominalTest.Constr`, `NominalTest.UProblem`
 * `nom{ … }`, `nom[ … ]`, `#unify`
 -/
 
-namespace Nominal.Concrete
+namespace NominalTest
 
-open Core
+open Nominal Nominal.Core
 
 /-- Nominal terms with `String` function symbols, metavariables and atoms. -/
 abbrev Term := ntm String String String
@@ -104,29 +107,29 @@ def mvarLit (id : Lean.Ident) : Lean.MacroM (Lean.TSyntax `term) := do
 partial def expandNTerm : Lean.TSyntax `nterm → Lean.MacroM (Lean.TSyntax `term)
   | `(nterm| $x:ident) => do
       if isMVarIdent x then
-        `((ntm.mvar [] $(Lean.quote (identStr x)) : Nominal.Concrete.Term))
+        `((ntm.mvar [] $(Lean.quote (identStr x)) : NominalTest.Term))
       else
-        `((ntm.atm $(Lean.quote (identStr x)) : Nominal.Concrete.Term))
+        `((ntm.atm $(Lean.quote (identStr x)) : NominalTest.Term))
   | `(nterm| $f:ident($ts,*)) => do
       let ts ← ts.getElems.mapM expandNTerm
-      `((ntm.fapp $(Lean.quote (identStr f)) [$ts,*] : Nominal.Concrete.Term))
+      `((ntm.fapp $(Lean.quote (identStr f)) [$ts,*] : NominalTest.Term))
   | `(nterm| ⟨$a:ident⟩ $t) => do
-      `((ntm.abs $(← atomLit a) $(← expandNTerm t) : Nominal.Concrete.Term))
+      `((ntm.abs $(← atomLit a) $(← expandNTerm t) : NominalTest.Term))
   | `(nterm| $sws:nswap* · $x:ident) => do
       let pairs ← sws.reverse.mapM fun
         | `(nswap| ($a:ident $b:ident)) => do `(($(← atomLit a), $(← atomLit b)))
         | _ => Lean.Macro.throwUnsupported
-      `((ntm.mvar [$pairs,*] $(← mvarLit x) : Nominal.Concrete.Term))
+      `((ntm.mvar [$pairs,*] $(← mvarLit x) : NominalTest.Term))
   | `(nterm| ($t)) => expandNTerm t
-  | `(nterm| {$e}) => `(($e : Nominal.Concrete.Term))
+  | `(nterm| {$e}) => `(($e : NominalTest.Term))
   | _ => Lean.Macro.throwUnsupported
 
 /-- Translates the quotation syntax of a constraint into a Lean term of type `Constr`. -/
 def expandNConstr : Lean.TSyntax `nconstr → Lean.MacroM (Lean.TSyntax `term)
   | `(nconstr| $s:nterm ≈? $t:nterm) => do
-      `((UnifConstraint.unif $(← expandNTerm s) $(← expandNTerm t) : Nominal.Concrete.Constr))
+      `((UnifConstraint.unif $(← expandNTerm s) $(← expandNTerm t) : NominalTest.Constr))
   | `(nconstr| $a:ident #? $t:nterm) => do
-      `((UnifConstraint.fresh $(← atomLit a) $(← expandNTerm t) : Nominal.Concrete.Constr))
+      `((UnifConstraint.fresh $(← atomLit a) $(← expandNTerm t) : NominalTest.Constr))
   | _ => Lean.Macro.throwUnsupported
 
 macro_rules
@@ -135,11 +138,11 @@ macro_rules
 macro_rules
   | `(nom[ $cs,* ]) => do
       let cs ← cs.getElems.mapM expandNConstr
-      `(([$cs,*] : Nominal.Concrete.UProblem))
+      `(([$cs,*] : NominalTest.UProblem))
 
 /-- `#unify P` solves the unification problem `P : UProblem` and prints the result. -/
 macro "#unify " P:term : command =>
   `(#eval IO.println (Nominal.formatSolution
-      (Nominal.UnifProblem.solve ($P : Nominal.Concrete.UProblem))))
+      (Nominal.UnifProblem.solve ($P : NominalTest.UProblem))))
 
-end Nominal.Concrete
+end NominalTest

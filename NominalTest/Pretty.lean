@@ -1,4 +1,4 @@
-import Nominal.Syntax.Concrete
+import NominalTest.Concrete
 
 /-!
 # Tests for printing and for the quotation syntax
@@ -9,7 +9,7 @@ set_option linter.hashCommand false
 
 namespace NominalTest
 
-open Nominal Nominal.Concrete
+open Nominal
 
 /-! ### Terms round-trip through `nom{ … }` and `toString` -/
 

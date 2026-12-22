@@ -63,9 +63,9 @@ Nominal/
       NominalSetVar.lean  # the same over metavariables, on the synonym ByVar
     Derivation.lean       # freshness and α-equivalence as inductive rules, with reflection
     Pretty.lean           # paper-style printing of terms, contexts, substitutions, results
-    Concrete.lean         # String instance of the syntax; nom{…}, nom[…] and #unify
 NominalTest.lean          # test suite, run by `lake test`
 NominalTest/
+  Concrete.lean           # test helper: String instance, nom{…}, nom[…] and #unify
   Pretty.lean             # printing and quotation syntax
   Unification.lean        # solve on concrete problems, with expected outputs
 ```
@@ -114,24 +114,24 @@ deferred obligations. The whole specification is executable.
 
 ### Trying it out
 
-`Nominal.Concrete` instantiates the syntax with `String` for function symbols, metavariables
-and atoms, and adds a quotation syntax close to the paper notation. Inside `nom{…}` and
-`nom[…]`, lowercase identifiers are atoms, uppercase identifiers are metavariables,
-`(a b)(c d)·X` is a suspension (the rightmost swap is applied first), `f(t₁, …, tₙ)` is an
-application and `⟨a⟩t` is an abstraction.
+`Name` has instances for `ℕ` and `String`, so `solve` can be evaluated on concrete problems,
+e.g. to test a conjecture before proving it:
 
 ```lean
 import Nominal
-open Nominal Nominal.Concrete
+open Nominal
 
-#unify nom[⟨a⟩X ≈? ⟨b⟩Y]            -- Γ = {a # Y}, σ = [X ↦ (b a)·Y]
-#unify nom[a #? X, X ≈? f(Y, a)]   -- fail
-#eval nom{⟨a⟩f(X, (a b)·Y)}        -- ⟨a⟩f(X, (a b)·Y)
+-- ⟨a⟩X ≈? ⟨b⟩Y
+def P : UnifProblem String String String :=
+  [.unif (.abs "a" (.mvar [] "X")) (.abs "b" (.mvar [] "Y"))]
+
+#eval formatSolution P.solve   -- "Γ = {a # Y}, σ = [X ↦ (b a)·Y]"
 ```
 
-`#unify P` prints the result of `UnifProblem.solve P`. Printing is available for any atom and
-metavariable types with `ToString` (contexts also need `LinearOrder`, since they are printed
-sorted): see `ntm.toString`, `Context.toString`, `Subst.toString` and `formatSolution`.
+Printing is available for any atom and metavariable types with `ToString` (contexts also need
+`LinearOrder`, since they are printed sorted): see `ntm.toString`, `Context.toString`,
+`Subst.toString` and `formatSolution`. The test suite writes problems in a quotation syntax
+close to the paper notation (`nom[⟨a⟩X ≈? ⟨b⟩Y]`), defined in `NominalTest/Concrete.lean`.
 
 **Design note:** `PFun α X Y` wraps `X → Y` with the conjugation action to avoid a diamond with Mathlib's `Pi.instSMul`.
 
