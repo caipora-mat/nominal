@@ -33,6 +33,11 @@ example (Γ : Context 𝔸 X) (a : 𝔸) (π : LPerm 𝔸) (x : X) :
     (Γ ⊢ (.atm a : ntm F X 𝔸) ≈α .mvar π x) = false := by
   simp
 
+-- The `abs` rule with distinct binders leaves a swap, which `simp` also evaluates.
+example (Γ : Context 𝔸 X) (a b : 𝔸) (hab : a ≠ b) :
+    (Γ ⊢ (.abs a (.atm a) : ntm F X 𝔸) ≈α .abs b (.atm b)) = true := by
+  simp [hab, hab.symm]
+
 /-! ### `alphaSetoid`: α-equivalent terms are equal in the quotient -/
 
 example (Γ : Context 𝔸 X) (s t : ntm F X 𝔸) :
@@ -64,6 +69,6 @@ end Generic
 /-! ### Concrete terms -/
 
 example : Quotient.mk (alphaSetoid ∅) nom{⟨a⟩f(a)} = Quotient.mk (alphaSetoid ∅) nom{⟨b⟩f(b)} :=
-  Quotient.sound (show (∅ ⊢ nom{⟨a⟩f(a)} ≈α nom{⟨b⟩f(b)}) = true by simp [ntm.permute, swapApply])
+  Quotient.sound (show (∅ ⊢ nom{⟨a⟩f(a)} ≈α nom{⟨b⟩f(b)}) = true by simp)
 
 end NominalTest

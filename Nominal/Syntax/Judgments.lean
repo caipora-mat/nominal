@@ -10,6 +10,8 @@ the lemmas needed to work with them without unfolding their definitions.
 
 ## Main results
 
+* `ntm.permute_atm`, `ntm.permute_mvar`, `ntm.permute_fapp`, `ntm.permute_abs` (and
+  `swapApply_other` as a `simp` lemma): `simp` computes the permutation action on terms.
 * Rule lemmas, one per inference rule, in `iff` form and tagged `@[simp]`:
   `fresh_atm_iff`, `fresh_mvar_iff`, `fresh_fapp_iff`, `fresh_abs_iff`,
   `alphaEquiv_atm_iff`, `alphaEquiv_mvar_iff`, `alphaEquiv_fapp_iff`,
@@ -31,6 +33,29 @@ namespace Nominal
 open Core
 
 variable {F X 𝔸 : Type*} [DecidableEq F] [DecidableEq X] [Name 𝔸]
+
+/-! ### Computing the permutation action
+
+`alphaEquiv_abs_ne_iff` leaves a term `s.permute [(b, a)]`; these lemmas let `simp` push the
+permutation down to the atoms and evaluate each swap. -/
+
+@[simp] lemma ntm.permute_atm (π : LPerm 𝔸) (a : 𝔸) :
+    (ntm.atm a : ntm F X 𝔸).permute π = .atm (LPermApply π a) := by
+  simp [ntm.permute]
+
+@[simp] lemma ntm.permute_mvar (π σ : LPerm 𝔸) (x : X) :
+    (ntm.mvar σ x : ntm F X 𝔸).permute π = .mvar (σ ++ π) x := by
+  simp [ntm.permute]
+
+@[simp] lemma ntm.permute_fapp (π : LPerm 𝔸) (f : F) (ts : List (ntm F X 𝔸)) :
+    (ntm.fapp f ts).permute π = .fapp f (ts.map (ntm.permute π)) := by
+  simp [ntm.permute]
+
+@[simp] lemma ntm.permute_abs (π : LPerm 𝔸) (a : 𝔸) (t : ntm F X 𝔸) :
+    (ntm.abs a t).permute π = .abs (LPermApply π a) (t.permute π) := by
+  simp [ntm.permute]
+
+attribute [simp] swapApply_other
 
 /-! ### Freshness rules -/
 
