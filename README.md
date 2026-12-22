@@ -63,9 +63,11 @@ Nominal/
       NominalSetVar.lean  # the same over metavariables, on the synonym ByVar
     Derivation.lean       # freshness and α-equivalence as inductive rules, with reflection
     Pretty.lean           # paper-style printing of terms, contexts, substitutions, results
+    Judgments.lean        # proof API: rule lemmas, α-setoid, rule induction
 NominalTest.lean          # test suite, run by `lake test`
 NominalTest/
   Concrete.lean           # test helper: String instance, nom{…}, nom[…] and #unify
+  Judgments.lean          # the judgment API used as a proof author would
   Pretty.lean             # printing and quotation syntax
   Unification.lean        # solve on concrete problems, with expected outputs
 ```
@@ -104,6 +106,7 @@ deferred obligations. The whole specification is executable.
 | Completeness (decision procedure) | `UnifProblem.solve_none_iff_no_solution` |
 | Principality (m.g.u.) | `UnifProblem.solve_principal`, `UnifProblem.solve_le_indep` |
 | ≈α is an equivalence | `alphaEquiv_refl`, `alphaEquiv_symm`, `alphaEquiv_trans` |
+| Judgment API (simp rules, setoid, rule induction) | `fresh_abs_iff`, `alphaEquiv_abs_ne_iff`, `alphaSetoid`, `fresh_induction`, `alphaEquiv_induction` |
 | Equivariance (atoms and metavariables) | `UnifProblem.solve_relabel`, `UnifProblem.mem_solutions_relabel` |
 | Equivariance (atoms) | `UnifProblem.solve_rename`, `UnifProblem.mem_solutions_rename` |
 | Equivariance (metavariables) | `UnifProblem.solve_renameVar`, `UnifProblem.solve_rename_renameVar` |
