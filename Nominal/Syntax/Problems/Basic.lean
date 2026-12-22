@@ -94,5 +94,27 @@ def simplify : Problem F X 𝔸 → Option (Problem F X 𝔸)
     | some cs₁, some cs₂ => some (cs₁ ++ cs₂)
     | _, _               => none
 
+/-- A context entails a constraint when the constraint is satisfied. -/
+def Constraint.Entails (Γ : Context 𝔸 X) : Constraint F X 𝔸 → Bool
+  | .fresh a t => Nominal.fresh Γ a t
+  | .alpha s t => Nominal.alphaEquiv Γ s t
+
+/-- A context entails a problem when it entails every constraint. -/
+def Problem.Entails (Γ : Context 𝔸 X) (P : Problem F X 𝔸) : Prop :=
+  ∀ c ∈ P, c.Entails Γ
+
+lemma Problem.Entails.nil {Γ : Context 𝔸 X} : Problem.Entails Γ ([] : Problem F X 𝔸) := by
+  intro c hc; cases hc
+
+lemma Problem.Entails_append_iff {Γ : Context 𝔸 X} {P Q : Problem F X 𝔸} :
+    Problem.Entails Γ (P ++ Q) ↔ Problem.Entails Γ P ∧ Problem.Entails Γ Q := by
+  constructor
+  · intro h
+    refine ⟨fun c hc => h c (List.mem_append.mpr (Or.inl hc)),
+            fun c hc => h c (List.mem_append.mpr (Or.inr hc))⟩
+  · rintro ⟨h1, h2⟩ c hc
+    rcases List.mem_append.mp hc with hc | hc
+    · exact h1 c hc
+    · exact h2 c hc
 
 end Nominal

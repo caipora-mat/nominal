@@ -1,5 +1,5 @@
 import Nominal.Syntax.Substitution.Basic
-import Nominal.Syntax.Problems.Properties
+import Nominal.Syntax.Problems.Basic
 import Nominal.Syntax.AlphaEquiv
 
 namespace Nominal
