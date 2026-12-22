@@ -1,5 +1,6 @@
 import Nominal.Syntax.AlphaEquiv
 import Nominal.Syntax.Derivation
+import Nominal.Syntax.Unification.Properties
 
 /-!
 # Proof API for the freshness and α-equivalence judgments
@@ -20,6 +21,7 @@ the lemmas needed to work with them without unfolding their definitions.
 * `alphaEquiv_equivalence`, `alphaSetoid`: α-equivalence under `Γ` is an equivalence relation.
 * `fresh_induction`, `alphaEquiv_induction`: rule induction on a `Bool` hypothesis, one case
   per inference rule, through the inductive presentation in `Nominal.Syntax.Derivation`.
+* `alphaEquiv_mono`: α-equivalence is monotone in the context, like `fresh_mono`.
 
 ## Implementation notes
 
@@ -235,5 +237,17 @@ theorem alphaEquiv_induction {Γ : Context 𝔸 X}
       ((alphaEquivList_iff_AlphaEqList Γ ss ts).mpr hL)) ih
   · exact List.Forall₂.nil
   · exact fun _ _ ih ihs => List.Forall₂.cons ⟨_, ih⟩ ihs
+
+/-! ### Weakening -/
+
+/-- α-equivalence is monotone in the context. -/
+theorem alphaEquiv_mono {Γ Γ' : Context 𝔸 X} (hsub : Γ ⊆ Γ') (s t : ntm F X 𝔸)
+    (h : (Γ ⊢ s ≈α t) = true) : (Γ' ⊢ s ≈α t) = true := by
+  induction s, t, h using alphaEquiv_induction with
+  | atom a => simp
+  | var hx => simpa using fun n hn => hsub (hx n hn)
+  | abs1 _ ih => simpa using ih
+  | abs2 hab _ hb ih => simpa [hab] using ⟨ih, fresh_mono hsub _ _ hb⟩
+  | app _ ih => simpa using ih.imp fun _ _ ⟨_, h⟩ => h
 
 end Nominal
