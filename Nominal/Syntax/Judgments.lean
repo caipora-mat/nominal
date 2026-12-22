@@ -1,6 +1,5 @@
 import Nominal.Syntax.AlphaEquiv
 import Nominal.Syntax.Derivation
-import Nominal.Syntax.Unification.Properties
 
 /-!
 # Proof API for the freshness and α-equivalence judgments
