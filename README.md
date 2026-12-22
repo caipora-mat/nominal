@@ -18,6 +18,7 @@ Nominal/
   Core/
     Name.lean             # Name typeclass (DecidableEq + Infinite)
     FinitePerm.lean       # FinitePerm α ≤ Equiv.Perm α
+    Instances.lean        # Name instances for ℕ and String
   Set.lean                # re-exports Set.*
   Set/
     PermType.lean         # PermType typeclass + instances
@@ -60,6 +61,13 @@ Nominal/
       Equivariance.lean   # solve commutes with renaming of atoms and metavariables
       NominalSet.lean     # solve as a morphism of nominal sets
       NominalSetVar.lean  # the same over metavariables, on the synonym ByVar
+    Derivation.lean       # freshness and α-equivalence as inductive rules, with reflection
+    Pretty.lean           # paper-style printing of terms, contexts, substitutions, results
+NominalTest.lean          # test suite, run by `lake test`
+NominalTest/
+  Concrete.lean           # test helper: String instance, nom{…}, nom[…] and #unify
+  Pretty.lean             # printing and quotation syntax
+  Unification.lean        # solve on concrete problems, with expected outputs
 ```
 
 ## Key API
@@ -104,12 +112,34 @@ deferred obligations. The whole specification is executable.
 | Morphism of nominal sets | `UnifProblem.solve_isEquivariant`, `ntm.instNominal` |
 | Morphism of nominal sets (metavariables) | `UnifProblem.solve_isEquivariant_var`, `ntm.instNominalVar` |
 
+### Trying it out
+
+`Name` has instances for `ℕ` and `String`, so `solve` can be evaluated on concrete problems,
+e.g. to test a conjecture before proving it:
+
+```lean
+import Nominal
+open Nominal
+
+-- ⟨a⟩X ≈? ⟨b⟩Y
+def P : UnifProblem String String String :=
+  [.unif (.abs "a" (.mvar [] "X")) (.abs "b" (.mvar [] "Y"))]
+
+#eval formatSolution P.solve   -- "Γ = {a # Y}, σ = [X ↦ (b a)·Y]"
+```
+
+Printing is available for any atom and metavariable types with `ToString` (contexts also need
+`LinearOrder`, since they are printed sorted): see `ntm.toString`, `Context.toString`,
+`Subst.toString` and `formatSolution`. The test suite writes problems in a quotation syntax
+close to the paper notation (`nom[⟨a⟩X ≈? ⟨b⟩Y]`), defined in `NominalTest/Concrete.lean`.
+
 **Design note:** `PFun α X Y` wraps `X → Y` with the conjugation action to avoid a diamond with Mathlib's `Pi.instSMul`.
 
 ## Build
 
 ```bash
-lake build
+lake build   # the library
+lake test    # the NominalTest suite
 ```
 
 ## References

@@ -3,3 +3,4 @@ import Nominal.Syntax.Terms
 import Nominal.Syntax.Unification
 import Nominal.Syntax.TermsNominal
 import Nominal.Syntax.Derivation
+import Nominal.Syntax.Pretty

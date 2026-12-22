@@ -2,6 +2,7 @@ name = "nominal"
 version = "0.1.0"
 keywords = ["math"]
 defaultTargets = ["Nominal"]
+testDriver = "NominalTest"
 
 [leanOptions]
 pp.unicode.fun = true # pretty-prints `fun a ↦ b`
@@ -17,3 +18,6 @@ rev = "v4.28.0"
 
 [[lean_lib]]
 name = "Nominal"
+
+[[lean_lib]]
+name = "NominalTest"
