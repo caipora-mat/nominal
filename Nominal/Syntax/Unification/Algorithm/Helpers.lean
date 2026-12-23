@@ -8,7 +8,6 @@ open Core
 
 variable {F X 𝔸 : Type*} [DecidableEq F] [DecidableEq X] [Name 𝔸]
 
-
 lemma unifVars_foldl_mono (Pr : UnifProblem F X 𝔸) {acc acc' : Finset X}
     (h : acc ⊆ acc') :
     Pr.foldl (fun a c => match c with
@@ -62,37 +61,6 @@ lemma unifVars_foldl_fresh_stable (Pr : UnifProblem F X 𝔸) (acc : Finset X)
     simp only [List.foldl_cons]
     obtain ⟨a', t', rfl⟩ := hall c List.mem_cons_self
     exact ih (fun c' hc' => hall c' (List.mem_cons_of_mem _ hc'))
-
-
-mutual
-   lemma ntm.metavars_applyOne_le (t : ntm F X 𝔸) (x : X) (s : ntm F X 𝔸)
-       (hs : s.metavars = ∅) :
-       (t.applyOne x s).metavars ⊆ t.metavars := by
-     match t with
-     | .atm _ => simp [ntm.applyOne, ntm.metavars]
-     | .mvar π y =>
-       simp only [ntm.applyOne]
-       split_ifs with hyx
-       · simp [ntm.permute_metavars, hs]
-       · rfl
-     | .fapp _ ts =>
-       simp only [ntm.applyOne, ntm.metavars]
-       exact ntmList.metavars_applyOne_le ts x s hs
-     | .abs _ t' =>
-       simp only [ntm.applyOne, ntm.metavars]
-       exact ntm.metavars_applyOne_le t' x s hs
-
-   lemma ntmList.metavars_applyOne_le (ts : List (ntm F X 𝔸)) (x : X) (s : ntm F X 𝔸)
-       (hs : s.metavars = ∅) :
-       ntmList.metavars (ts.map (·.applyOne x s)) ⊆ ntmList.metavars ts := by
-     match ts with
-     | [] => simp [ntmList.metavars]
-     | t :: ts' =>
-       simp only [List.map_cons, ntmList.metavars]
-       exact Finset.union_subset_union
-         (ntm.metavars_applyOne_le t x s hs)
-         (ntmList.metavars_applyOne_le ts' x s hs)
- end
 
 mutual
   lemma simplifyFresh_constraints_le (a : 𝔸) (t : ntm F X 𝔸) {cs : Problem F X 𝔸}
@@ -149,74 +117,6 @@ mutual
               have := Nat.le_max_right t.depth (ntmList.maxDepth ts')
               omega⟩
 end
-
-lemma unifVars_foldl_applySubst_le
-      (Pr : UnifProblem F X 𝔸) (x : X) (s : ntm F X 𝔸)
-      (hs : s.metavars = ∅) (acc : Finset X) :
-      (Pr.applySubst [(x, s)]).foldl (fun a c => match c with
-          | .fresh _ _ => a | .unif u v => a ∪ u.metavars ∪ v.metavars) acc ⊆
-      Pr.foldl (fun a c => match c with
-          | .fresh _ _ => a | .unif u v => a ∪ u.metavars ∪ v.metavars) acc := by
-    induction Pr generalizing acc with
-    | nil => simp [UnifProblem.applySubst]
-    | cons c rest ih =>
-      simp only [UnifProblem.applySubst, List.map_cons, List.foldl_cons]
-      apply Finset.Subset.trans (ih _)
-      apply unifVars_foldl_mono
-      cases c with
-      | fresh _ _ => simp [UnifConstraint.applySubst]
-      | unif u v =>
-        simp only [UnifConstraint.applySubst, ntm.subst_singleton]
-        apply Finset.union_subset_union
-        · apply Finset.union_subset_union
-          · rfl
-          exact ntm.metavars_applyOne_le u x s hs
-        · exact ntm.metavars_applyOne_le v x s hs
-
-lemma UnifProblem.unifVars_applySubst_le
-    (Pr : UnifProblem F X 𝔸) (x : X) (s : ntm F X 𝔸)
-    (hs : s.metavars = ∅) :
-    (Pr.applySubst [(x, s)]).unifVars ⊆ Pr.unifVars :=
-  unifVars_foldl_applySubst_le Pr x s hs ∅
-
-mutual
-  lemma ntm.depth_applyOne_depth0 (t : ntm F X 𝔸) (x : X) (s : ntm F X 𝔸)
-      (hs : s.depth = 0) : (t.applyOne x s).depth = t.depth := by
-    match t with
-    | .atm _ => simp [ntm.applyOne, ntm.depth]
-    | .mvar π y =>
-      simp only [ntm.applyOne]
-      split_ifs with hyx
-      · simp [ntm.permute_depth, ntm.depth, hs]
-      · rfl
-    | .fapp _ ts =>
-      simp only [ntm.applyOne, ntm.depth]
-      congr 1; exact ntmList.maxDepth_applyOne_depth0 ts x s hs
-    | .abs _ t' =>
-      simp only [ntm.applyOne, ntm.depth]
-      congr 1; exact ntm.depth_applyOne_depth0 t' x s hs
-
-  lemma ntmList.maxDepth_applyOne_depth0 (ts : List (ntm F X 𝔸)) (x : X) (s : ntm F X 𝔸)
-      (hs : s.depth = 0) : ntmList.maxDepth (ts.map (·.applyOne x s)) = ntmList.maxDepth ts := by
-    match ts with
-    | [] => simp [ntmList.maxDepth]
-    | t :: ts' =>
-      simp only [List.map_cons, ntmList.maxDepth]
-      rw [ntm.depth_applyOne_depth0 t x s hs, ntmList.maxDepth_applyOne_depth0 ts' x s hs]
-end
-
-lemma UnifProblem.unifDepthMs_applySubst_depth0
-    (Pr : UnifProblem F X 𝔸) (x : X) (s : ntm F X 𝔸) (hs : s.depth = 0) :
-    (Pr.applySubst [(x, s)]).unifDepthMs = Pr.unifDepthMs := by
-  simp only [UnifProblem.unifDepthMs, UnifProblem.applySubst, List.map_map]
-  congr 1
-  apply List.map_congr_left
-  intro c _
-  cases c with
-  | fresh _ t => simp [UnifConstraint.applySubst, ntm.subst_singleton,
-                        ntm.depth_applyOne_depth0 t x s hs]
-  | unif u v  => simp [UnifConstraint.applySubst, ntm.subst_singleton,
-                        ntm.depth_applyOne_depth0 u x s hs, ntm.depth_applyOne_depth0 v x s hs]
 
 lemma le_unifVars_foldl (Pr : UnifProblem F X 𝔸) (acc : Finset X) :
     acc ⊆ Pr.foldl (fun a c => match c with

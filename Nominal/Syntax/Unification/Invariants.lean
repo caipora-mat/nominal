@@ -94,16 +94,6 @@ lemma Subst.disjointPr_cons {σ : Subst F X 𝔸} {c : UnifConstraint F X 𝔸}
     σ.disjointPr rest := by
   intro x hx; exact h x (by simp [hx])
 
-lemma Subst.disjointPr_cons_head {σ : Subst F X 𝔸} {c : UnifConstraint F X 𝔸}
-    {rest : UnifProblem F X 𝔸} (h : σ.disjointPr (c :: rest)) :
-    ∀ x ∈ c.metavars, x ∉ Subst.dom σ := by
-  intro x hx; exact h x (by simp [hx])
-
-lemma Subst.disjointPr_append {σ : Subst F X 𝔸} {Pr Pr' : UnifProblem F X 𝔸}
-    (h : σ.disjointPr (Pr ++ Pr')) :
-    σ.disjointPr Pr ∧ σ.disjointPr Pr' := by
-  refine ⟨?_, ?_⟩ <;> intro x hx <;> exact h x (by simp [hx])
-
 lemma Subst.disjointPr_append_of {σ : Subst F X 𝔸} {Pr Pr' : UnifProblem F X 𝔸}
     (h1 : σ.disjointPr Pr) (h2 : σ.disjointPr Pr') :
     σ.disjointPr (Pr ++ Pr') := by
@@ -117,22 +107,6 @@ lemma Subst.disjointPr_subset {σ : Subst F X 𝔸} {Pr Pr' : UnifProblem F X �
     (h : UnifProblem.allMetavars Pr' ⊆ UnifProblem.allMetavars Pr)
     (hdisj : σ.disjointPr Pr) : σ.disjointPr Pr' :=
   fun x hx => hdisj x (h hx)
-
-/-- Disjoint extends to `σ ++ [(x, u)]` if the added binding doesn't introduce
-    new dom-conflict with Pr's metavars (x ∉ allMetavars Pr). -/
-lemma Subst.disjointPr_append_singleton {σ : Subst F X 𝔸} {Pr : UnifProblem F X 𝔸}
-    {x : X} {u : ntm F X 𝔸}
-    (hdisj : σ.disjointPr Pr) (hx : x ∉ UnifProblem.allMetavars Pr) :
-    (σ ++ [(x, u)]).disjointPr Pr := by
-  intro y hy
-  have hy_dom : y ∉ Subst.dom σ := hdisj y hy
-  rw [Subst.dom_append, Subst.dom_singleton]
-  intro hmem
-  rcases Finset.mem_union.mp hmem with h | h
-  · exact hy_dom h
-  · rw [Finset.mem_singleton] at h
-    subst h
-    exact hx hy
 
 mutual
   lemma simplifyFresh_metavars_subset (a : 𝔸) :

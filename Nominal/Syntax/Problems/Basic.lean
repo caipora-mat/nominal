@@ -8,7 +8,6 @@ open Core
 
 variable {F X 𝔸 : Type*} [DecidableEq F] [DecidableEq X] [Name 𝔸]
 
-
 /-- A constraint is either a freshness question `a #? t` or an alpha-equivalence question `s ≈α? t`. -/
 inductive Constraint (F X 𝔸 : Type*) [DecidableEq F] [DecidableEq X] [Name 𝔸] where
   | fresh : 𝔸 → ntm F X 𝔸 → Constraint F X 𝔸
@@ -18,16 +17,6 @@ inductive Constraint (F X 𝔸 : Type*) [DecidableEq F] [DecidableEq X] [Name �
 abbrev Problem (F X 𝔸 : Type*) [DecidableEq F] [DecidableEq X] [Name 𝔸] :=
   List (Constraint F X 𝔸)
 
-
-/-- Apply a single substitution binding `[Y ↦ s]` to a constraint. -/
-def Constraint.applyOne : Constraint F X 𝔸 → X → ntm F X 𝔸 → Constraint F X 𝔸
-  | .fresh a t, Y, s => .fresh a (t.applyOne Y s)
-  | .alpha u v, Y, s => .alpha (u.applyOne Y s) (v.applyOne Y s)
-
-/-- Apply a single substitution binding `[Y ↦ s]` to a problem. -/
-def Problem.applyOne (P : Problem F X 𝔸) (Y : X) (s : ntm F X 𝔸) : Problem F X 𝔸 :=
-  P.map fun c => c.applyOne Y s
-
 def Constraint.applySubst (c : Constraint F X 𝔸) (σ : Subst F X 𝔸) : Constraint F X 𝔸 :=
   match c with
   | .fresh a t => .fresh a (t.subst σ)
@@ -35,7 +24,6 @@ def Constraint.applySubst (c : Constraint F X 𝔸) (σ : Subst F X 𝔸) : Cons
 
 def Problem.applySubst (P : Problem F X 𝔸) (σ : Subst F X 𝔸) : Problem F X 𝔸 :=
   P.map fun c => c.applySubst σ
-
 
 mutual
   /-- Simplify `a # t` to a list of reduced constraints. -/
@@ -52,7 +40,6 @@ mutual
       | some cs₁, some cs₂ => some (cs₁ ++ cs₂)
       | _, _               => none
 end
-
 
 mutual
   /-- Simplify `s ≈α t` to a list of reduced constraints. -/
@@ -80,7 +67,6 @@ mutual
       | _, _               => none
     | _, _ => none
 end
-
 
 /-- Simplify each constraint to reduced form; `none` if any is inconsistent. -/
 def simplify : Problem F X 𝔸 → Option (Problem F X 𝔸)

@@ -33,10 +33,6 @@ lemma fresh_atm (Γ : Context 𝔸 X) (a b : 𝔸) :
     (Γ ⊢ a # ntm.atm (F := F) b) = (a ≠ b) := by
   simp [fresh]
 
-lemma fresh_abs_same (Γ : Context 𝔸 X) (a : 𝔸) (t : ntm F X 𝔸) :
-    (Γ ⊢ a # ntm.abs a t) = true := by
-  simp [fresh]
-
 lemma fresh_mvar_id (Γ : Context 𝔸 X) (a : 𝔸) (x : X) :
     (Γ ⊢ a # ntm.mvar (F := F) [] x) = ((a, x) ∈ Γ) := by
   simp [fresh]
