@@ -358,4 +358,217 @@ mutual
                ntm.alphaEquivList_subst_pointwise Δ ρ₁ ρ₂ h ts'⟩
 end
 
+/-! ### Entailment of simplified constraints under substitution -/
+
+/-- Pairwise entailment on `ss.zip ts` (substituted form) gives `alphaEquivList`
+    on the substituted lists. -/
+lemma alphaEquivList_of_zip_subst_entails (Γ : Context 𝔸 X) (σ : Subst F X 𝔸) :
+    ∀ (ss ts : List (ntm F X 𝔸)),
+      ss.length = ts.length →
+      Problem.Entails Γ
+        ((ss.zip ts).map (fun p => Constraint.alpha (p.1.subst σ) (p.2.subst σ))) →
+      alphaEquivList Γ (ss.map (·.subst σ)) (ts.map (·.subst σ)) = true
+  | [], [], _, _ => by simp [alphaEquivList]
+  | [], _ :: _, hlen, _ => by simp at hlen
+  | _ :: _, [], hlen, _ => by simp at hlen
+  | s :: ss', t :: ts', hlen, hzip => by
+    simp only [List.zip_cons_cons, List.map_cons, Problem.Entails_cons] at hzip
+    obtain ⟨hst, htail⟩ := hzip
+    simp only [Constraint.Entails] at hst
+    simp only [List.map_cons, alphaEquivList, hst, true_and,
+               decide_eq_true_eq]
+    simp only [List.length_cons, Nat.add_right_cancel_iff] at hlen
+    exact alphaEquivList_of_zip_subst_entails Γ σ ss' ts' hlen htail
+
+
+mutual
+  /-- If `simplifyFresh a t = some cs` and the substituted leaves are entailed
+      by Γ, then `Γ ⊢ a # t.subst τ`. -/
+  lemma fresh_subst_of_simplifyFresh_entails (Γ : Context 𝔸 X) (a : 𝔸)
+      (τ : Subst F X 𝔸) :
+      ∀ (t : ntm F X 𝔸) (cs : Problem F X 𝔸),
+        simplifyFresh a t = some cs →
+        Problem.Entails Γ (cs.applySubst τ) →
+        (Γ ⊢ a # t.subst τ) = true
+    | .atm b, cs, hs, _ => by
+      simp only [simplifyFresh] at hs
+      by_cases hab : a = b
+      · rw [if_pos hab] at hs; cases hs
+      · rw [if_neg hab] at hs
+        simp [ntm.subst_atm, fresh_atm, hab]
+    | .mvar π x, cs, hs, hcs => by
+      simp only [simplifyFresh] at hs
+      injection hs with hcs_eq
+      subst hcs_eq
+      rw [ntm.subst_mvar]
+      rw [show a = LPermApply π (LPermApply π.reverse a)
+            from (LPermApply_reverse_right π a).symm]
+      rw [← fresh_equivariance]
+      have hmem : Constraint.fresh (LPermApply π.reverse a)
+          ((ntm.mvar (F := F) [] x).subst τ) ∈
+          Problem.applySubst
+            [Constraint.fresh (LPermApply π.reverse a)
+              ((ntm.mvar (F := F) [] x : ntm F X 𝔸))] τ := by
+        simp [Problem.applySubst, Constraint.applySubst]
+      have := hcs _ hmem
+      simp only [Constraint.Entails] at this
+      exact this
+    | .fapp _ ts, cs, hs, hcs => by
+      simp only [simplifyFresh] at hs
+      simp only [ntm.subst_fapp, fresh]
+      exact freshList_subst_of_simplifyFreshList_entails Γ a τ ts cs hs hcs
+    | .abs b t', cs, hs, hcs => by
+      simp only [simplifyFresh] at hs
+      split_ifs at hs with hab
+      · simp [ntm.subst_abs, fresh, hab]
+      · simp [ntm.subst_abs, fresh]
+        right
+        exact fresh_subst_of_simplifyFresh_entails Γ a τ t' cs hs hcs
+
+  lemma freshList_subst_of_simplifyFreshList_entails (Γ : Context 𝔸 X) (a : 𝔸)
+      (τ : Subst F X 𝔸) :
+      ∀ (ts : List (ntm F X 𝔸)) (cs : Problem F X 𝔸),
+        simplifyFreshList a ts = some cs →
+        Problem.Entails Γ (cs.applySubst τ) →
+        freshList Γ a (ts.map (·.subst τ)) = true
+    | [], cs, hs, _ => by
+      simp only [simplifyFreshList] at hs
+      injection hs with hcs_eq
+      subst hcs_eq
+      simp [freshList]
+    | t :: ts', cs, hs, hcs => by
+      simp only [simplifyFreshList] at hs
+      cases hf : simplifyFresh a t with
+      | none => rw [hf] at hs; cases hs
+      | some cs₁ =>
+        cases hg : simplifyFreshList a ts' with
+        | none => rw [hf, hg] at hs; cases hs
+        | some cs₂ =>
+          rw [hf, hg] at hs
+          injection hs with hcs_eq
+          subst hcs_eq
+          have hcs' : Problem.Entails Γ (cs₁.applySubst τ) ∧
+                      Problem.Entails Γ (cs₂.applySubst τ) := by
+            rw [show (cs₁ ++ cs₂).applySubst τ = cs₁.applySubst τ ++ cs₂.applySubst τ from by
+                  simp [Problem.applySubst, List.map_append],
+                Problem.Entails_append_iff] at hcs
+            exact hcs
+          simp [List.map_cons, freshList]
+          refine ⟨?_, ?_⟩
+          · exact fresh_subst_of_simplifyFresh_entails Γ a τ t cs₁ hf hcs'.1
+          · exact freshList_subst_of_simplifyFreshList_entails Γ a τ ts' cs₂ hg hcs'.2
+end
+
+mutual
+  /-- Converse of `fresh_subst_of_simplifyFresh_entails`.
+      If `simplifyFresh a t = some cs` and `Γ ⊢ a # t.subst τ`, then every
+      constraint in `cs.applySubst τ` is entailed by `Γ`. -/
+  lemma simplifyFresh_subst_imp_entails (Γ : Context 𝔸 X) (a : 𝔸) (τ : Subst F X 𝔸) :
+      ∀ (t : ntm F X 𝔸) (cs : Problem F X 𝔸),
+        simplifyFresh a t = some cs →
+        (Γ ⊢ a # t.subst τ) = true →
+        Problem.Entails Γ (cs.applySubst τ)
+    | .atm b, cs, hs, _ => by
+        simp only [simplifyFresh] at hs
+        by_cases hab : a = b
+        · rw [if_pos hab] at hs; cases hs
+        · rw [if_neg hab] at hs
+          injection hs with hs_eq; subst hs_eq
+          exact Problem.Entails.nil
+    | .mvar π x, cs, hs, hf => by
+        simp only [simplifyFresh] at hs
+        injection hs with hs_eq; subst hs_eq
+        intro c' hc'
+        simp only [Problem.applySubst, List.map_cons, List.map_nil,
+                   List.mem_cons, List.not_mem_nil, or_false] at hc'
+        subst hc'
+        simp only [Constraint.applySubst, Constraint.Entails]
+        rw [ntm.subst_mvar] at hf
+        rw [fresh_equivariance Γ (LPermApply π.reverse a)
+              ((ntm.mvar (F := F) [] x).subst τ) π,
+            LPermApply_reverse_right]
+        exact hf
+    | .abs b t', cs, hs, hf => by
+        simp only [simplifyFresh] at hs
+        split_ifs at hs with hab
+        · cases hs
+          simp [Problem.applySubst, Problem.Entails.nil]
+        · have hft : (Γ ⊢ a # t'.subst τ) = true := by
+            simp only [ntm.subst_abs, fresh] at hf
+            rw [decide_eq_true_eq] at hf
+            rcases hf with rfl | h
+            · exact absurd rfl hab
+            · exact h
+          exact simplifyFresh_subst_imp_entails Γ a τ t' cs hs hft
+    | .fapp f ts, cs, hs, hf => by
+        simp only [simplifyFresh] at hs
+        rw [ntm.subst_fapp] at hf
+        simp only [fresh] at hf
+        exact simplifyFreshList_subst_imp_entails Γ a τ ts cs hs hf
+
+  lemma simplifyFreshList_subst_imp_entails (Γ : Context 𝔸 X) (a : 𝔸) (τ : Subst F X 𝔸) :
+      ∀ (ts : List (ntm F X 𝔸)) (cs : Problem F X 𝔸),
+        simplifyFreshList a ts = some cs →
+        freshList Γ a (ts.map (·.subst τ)) = true →
+        Problem.Entails Γ (cs.applySubst τ)
+    | [], cs, hs, _ => by
+        simp only [simplifyFreshList] at hs; cases hs
+        simp [Problem.applySubst, Problem.Entails.nil]
+    | t :: ts', cs, hs, hfl => by
+        simp only [simplifyFreshList] at hs
+        cases hsf : simplifyFresh a t with
+        | none => rw [hsf] at hs; cases hs
+        | some cs₁ =>
+          rw [hsf] at hs
+          cases hsfl : simplifyFreshList a ts' with
+          | none => rw [hsfl] at hs; cases hs
+          | some cs₂ =>
+            rw [hsfl] at hs; cases hs
+            simp only [List.map_cons, freshList, decide_eq_true_eq] at hfl
+            obtain ⟨hft, hftail⟩ := hfl
+            have ih1 := simplifyFresh_subst_imp_entails Γ a τ t cs₁ hsf hft
+            have ih2 := simplifyFreshList_subst_imp_entails Γ a τ ts' cs₂ hsfl hftail
+            intro c' hc'
+            simp only [Problem.applySubst, List.map_append, List.mem_append] at hc'
+            rcases hc' with hc'' | hc''
+            · exact ih1 c' hc''
+            · exact ih2 c' hc''
+end
+
+/-- Converse of `alphaEquivList_of_zip_subst_entails`. -/
+lemma alphaEquivList_imp_zip_entails {Γ : Context 𝔸 X} {σ : Subst F X 𝔸} :
+    ∀ (ss ts : List (ntm F X 𝔸)),
+      ss.length = ts.length →
+      alphaEquivList Γ (ss.map (·.subst σ)) (ts.map (·.subst σ)) = true →
+      Problem.Entails Γ
+        ((ss.zip ts).map (fun p => Constraint.alpha (p.1.subst σ) (p.2.subst σ)))
+  | [], [], _, _ => Problem.Entails.nil
+  | [], _ :: _, hlen, _ => by simp at hlen
+  | _ :: _, [], hlen, _ => by simp at hlen
+  | s :: ss', t :: ts', hlen, halist => by
+      simp only [List.zip_cons_cons, List.map_cons]
+      simp only [List.map_cons, alphaEquivList, decide_eq_true_eq] at halist
+      obtain ⟨hst, htail⟩ := halist
+      rw [Problem.Entails_cons]
+      refine ⟨?_, ?_⟩
+      · simp [Constraint.Entails]; exact hst
+      · simp only [List.length_cons, Nat.add_right_cancel_iff] at hlen
+        exact alphaEquivList_imp_zip_entails ss' ts' hlen htail
+
+/-- `simplifyFresh` is exact under substitution: when it succeeds, `Γ ⊢ a # tτ` holds iff
+    `Γ` entails the simplified constraints after `τ`. -/
+lemma fresh_subst_iff_simplifyFresh_entails (Γ : Context 𝔸 X) (a : 𝔸) (τ : Subst F X 𝔸)
+    {t : ntm F X 𝔸} {cs : Problem F X 𝔸} (hs : simplifyFresh a t = some cs) :
+    (Γ ⊢ a # t.subst τ) = true ↔ Problem.Entails Γ (cs.applySubst τ) :=
+  ⟨simplifyFresh_subst_imp_entails Γ a τ t cs hs,
+    fresh_subst_of_simplifyFresh_entails Γ a τ t cs hs⟩
+
+/-- Pairwise α-equivalence of substituted lists is entailment of the zipped constraints. -/
+lemma alphaEquivList_subst_iff_zip_entails (Γ : Context 𝔸 X) (σ : Subst F X 𝔸)
+    {ss ts : List (ntm F X 𝔸)} (hlen : ss.length = ts.length) :
+    alphaEquivList Γ (ss.map (·.subst σ)) (ts.map (·.subst σ)) = true ↔
+      Problem.Entails Γ
+        ((ss.zip ts).map (fun p => Constraint.alpha (p.1.subst σ) (p.2.subst σ))) :=
+  ⟨alphaEquivList_imp_zip_entails ss ts hlen, alphaEquivList_of_zip_subst_entails Γ σ ss ts hlen⟩
+
 end Nominal
