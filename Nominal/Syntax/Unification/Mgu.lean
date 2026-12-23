@@ -109,7 +109,7 @@ lemma Subst.filter_avoid_dom (σ θ : Subst F X 𝔸) :
 /-- The mediator `θ ∖ dom σ` factors an absorbed solution through `σ`:
     `(Xσ)(θ ∖ dom σ) ≈α Xθ` (solved `σ` fixes its image away from `dom σ`). -/
 lemma Subst.absorbedBy_filter_clause1 {Δ : Context 𝔸 X} {σ θ : Subst F X 𝔸}
-    (hσ : σ.SolvedForm) (habs : Subst.absorbedBy Δ σ θ) :
+    (hσ : σ.SolvedForm) (habs : Subst.AbsorbedBy Δ σ θ) :
     ∀ x : X, (Δ ⊢ ((ntm.mvar (F := F) [] x).subst σ).subst
                   (θ.filter (fun p => decide (p.1 ∉ σ.dom)))
                 ≈α (ntm.mvar (F := F) [] x).subst θ) = true := by
@@ -121,7 +121,7 @@ lemma Subst.absorbedBy_filter_clause1 {Δ : Context 𝔸 X} {σ θ : Subst F X �
   exact habs x
 
 theorem Subst.solvedForm_mediator {Δ : Context 𝔸 X} {σ θ : Subst F X 𝔸}
-    (hσ : σ.SolvedForm) (habs : Subst.absorbedBy Δ σ θ) :
+    (hσ : σ.SolvedForm) (habs : Subst.AbsorbedBy Δ σ θ) :
     ∃ σ' : Subst F X 𝔸,
       (∀ z ∈ σ'.dom, z ∉ σ.dom) ∧
       (∀ x : X, (Δ ⊢ ((ntm.mvar (F := F) [] x).subst σ).subst σ'
@@ -298,7 +298,7 @@ lemma Subst.SolvedForm.comp {σ τ : Subst F X 𝔸}
 lemma instantiation_binding_props
     (σ : Subst F X 𝔸) (rest : UnifProblem F X 𝔸) (c : UnifConstraint F X 𝔸)
     (x : X) (u_perm : ntm F X 𝔸)
-    (hdisj : σ.disjointPr (c :: rest))
+    (hdisj : σ.DisjointPr (c :: rest))
     (hx_in_c : x ∈ c.metavars)
     (hu_perm_in_c : ∀ z ∈ u_perm.metavars, z ∈ c.metavars)
     (hocc : u_perm.occursIn x = false) :
@@ -321,7 +321,7 @@ lemma unifStep_next_binding_props
     (c : UnifConstraint F X 𝔸) (rest : UnifProblem F X 𝔸) (σ : Subst F X 𝔸)
     (Pr' : UnifProblem F X 𝔸) (σ_next : Subst F X 𝔸)
     (h : unifStep c rest σ = .next Pr' σ_next)
-    (hdisj : σ.disjointPr (c :: rest)) :
+    (hdisj : σ.DisjointPr (c :: rest)) :
     σ_next = σ ∨ ∃ (x : X) (u : ntm F X 𝔸), σ_next = σ.comp [(x, u)] ∧
       x ∉ σ.dom ∧ u.subst σ = u ∧ u.occursIn x = false := by
   cases UnifRule.of_unifStep h with
@@ -348,7 +348,7 @@ lemma unifStep_next_movesDom
     (c : UnifConstraint F X 𝔸) (rest : UnifProblem F X 𝔸) (σ : Subst F X 𝔸)
     (Pr' : UnifProblem F X 𝔸) (σ_next : Subst F X 𝔸)
     (h : unifStep c rest σ = .next Pr' σ_next)
-    (hσ : σ.IsIdempotent) (hdisj : σ.disjointPr (c :: rest))
+    (hσ : σ.IsIdempotent) (hdisj : σ.DisjointPr (c :: rest))
     (hmove : σ.MovesDom) : σ_next.MovesDom := by
   rcases unifStep_next_binding_props c rest σ Pr' σ_next h hdisj with rfl | ⟨x, u, rfl, hx, hu, hxu⟩
   · exact hmove
@@ -359,7 +359,7 @@ lemma unifStep_next_solvedForm
     (c : UnifConstraint F X 𝔸) (rest : UnifProblem F X 𝔸) (σ : Subst F X 𝔸)
     (Pr' : UnifProblem F X 𝔸) (σ_next : Subst F X 𝔸)
     (h : unifStep c rest σ = .next Pr' σ_next)
-    (hσ : σ.IsIdempotent) (hdisj : σ.disjointPr (c :: rest))
+    (hσ : σ.IsIdempotent) (hdisj : σ.DisjointPr (c :: rest))
     (hmove : σ.MovesDom) (hsolved : σ.SolvedForm) : σ_next.SolvedForm := by
   rcases unifStep_next_binding_props c rest σ Pr' σ_next h hdisj with rfl | ⟨x, u, rfl, hx, hu, hxu⟩
   · exact hsolved
@@ -370,7 +370,7 @@ theorem unify_preserves_solvedForm :
     ∀ (Pr : UnifProblem F X 𝔸) (σ : Subst F X 𝔸) (ds : List (𝔸 × X))
       (ds' : List (𝔸 × X)) (σ' : Subst F X 𝔸),
       unify Pr σ ds = some (ds', σ') →
-      σ.IsIdempotent → σ.disjointPr Pr → σ.MovesDom → σ.SolvedForm → σ'.SolvedForm := by
+      σ.IsIdempotent → σ.DisjointPr Pr → σ.MovesDom → σ.SolvedForm → σ'.SolvedForm := by
   intro Pr σ ds
   induction Pr, σ, ds using unify.induct with
   | case1 σ ds =>
@@ -413,7 +413,7 @@ theorem UnifProblem.solve_solvedForm (Pr : UnifProblem F X 𝔸) (Γ : Context �
       obtain ⟨_, hσeq⟩ := h
       subst hσeq
       have hσ_empty : Subst.IsIdempotent ([] : Subst F X 𝔸) := fun x => by simp
-      have hdisj_empty : Subst.disjointPr ([] : Subst F X 𝔸) Pr := by
+      have hdisj_empty : Subst.DisjointPr ([] : Subst F X 𝔸) Pr := by
         intro x _; simp [Subst.dom]
       have hmove_empty : Subst.MovesDom ([] : Subst F X 𝔸) := by
         intro z hz; simp [Subst.dom] at hz
@@ -429,7 +429,7 @@ theorem UnifProblem.solve_solvedForm (Pr : UnifProblem F X 𝔸) (Γ : Context �
     Isolated from `solve_principal` so the explicit mediator can be assembled. -/
 theorem UnifProblem.solve_absorbedBy (Pr : UnifProblem F X 𝔸) (Γ : Context 𝔸 X)
     (σ : Subst F X 𝔸) (h : Pr.solve = some (Γ, σ)) (Δ : Context 𝔸 X)
-    (θ : Subst F X 𝔸) (hq : (Δ, θ) ∈ Pr.Solutions) : Subst.absorbedBy Δ σ θ := by
+    (θ : Subst F X 𝔸) (hq : (Δ, θ) ∈ Pr.Solutions) : Subst.AbsorbedBy Δ σ θ := by
   simp only [UnifProblem.solve] at h
   cases hu : unify Pr [] [] with
   | none => rw [hu] at h; cases h
@@ -444,7 +444,7 @@ theorem UnifProblem.solve_absorbedBy (Pr : UnifProblem F X 𝔸) (Γ : Context �
       simp only [Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨_, hσeq⟩ := h
       subst hσeq
-      have habs0 : Subst.absorbedBy Δ ([] : Subst F X 𝔸) θ := Subst.absorbedBy_nil Δ θ
+      have habs0 : Subst.AbsorbedBy Δ ([] : Subst F X 𝔸) θ := Subst.absorbedBy_nil Δ θ
       have hds0 : ∀ p ∈ ([] : List (𝔸 × X)),
           (Δ ⊢ p.1 # (ntm.mvar (F := F) [] p.2).subst θ) = true := by
         intros _ hp; cases hp
@@ -460,7 +460,7 @@ theorem UnifProblem.solve_factors_comp (Pr : UnifProblem F X 𝔸)
                   ≈α (ntm.mvar (F := F) [] x).subst θ) = true) := by
   have hσ_solved := UnifProblem.solve_solvedForm Pr Γ σ h
   have habs := UnifProblem.solve_absorbedBy Pr Γ σ h Δ θ hq
-  have habs_red : Subst.absorbedBy Δ σ θ.reduce := by
+  have habs_red : Subst.AbsorbedBy Δ σ θ.reduce := by
     intro x
     rw [← Subst.subst_eq_reduce θ, ← Subst.subst_eq_reduce θ]
     exact habs x
@@ -473,7 +473,7 @@ theorem Subst.absorbedBy_of_factors {Δ : Context 𝔸 X} {σ θ : Subst F X �
     (σ' : Subst F X 𝔸) (hidem : σ.IsIdempotent)
     (hfact : ∀ x : X, (Δ ⊢ (ntm.mvar (F := F) [] x).subst (σ.comp σ')
                         ≈α (ntm.mvar (F := F) [] x).subst θ) = true) :
-    Subst.absorbedBy Δ σ θ := by
+    Subst.AbsorbedBy Δ σ θ := by
   intro x
   have hcongr := ntm.alphaEquiv_subst_pointwise Δ (σ.comp σ') θ hfact
     ((ntm.mvar (F := F) [] x).subst σ)
@@ -484,7 +484,7 @@ theorem Subst.absorbedBy_of_factors {Δ : Context 𝔸 X} {σ θ : Subst F X �
 
 theorem Subst.absorbedBy_iff_factors {Δ : Context 𝔸 X} {σ θ : Subst F X 𝔸}
     (hidem : σ.IsIdempotent) :
-    Subst.absorbedBy Δ σ θ ↔
+    Subst.AbsorbedBy Δ σ θ ↔
       ∃ σ' : Subst F X 𝔸, ∀ x : X,
         (Δ ⊢ (ntm.mvar (F := F) [] x).subst (σ.comp σ')
            ≈α (ntm.mvar (F := F) [] x).subst θ) = true := by
@@ -504,7 +504,7 @@ lemma Subst.SolvedForm.isIdempotent {σ : Subst F X 𝔸} (hσ : σ.SolvedForm) 
 
 theorem Subst.absorbedBy_iff_factors_indep {Δ : Context 𝔸 X} {σ θ : Subst F X 𝔸}
     (hσ : σ.SolvedForm) :
-    Subst.absorbedBy Δ σ θ ↔
+    Subst.AbsorbedBy Δ σ θ ↔
       ∃ σ' : Subst F X 𝔸, (∀ z ∈ σ'.dom, z ∉ σ.dom) ∧
         ∀ x : X, (Δ ⊢ (ntm.mvar (F := F) [] x).subst (σ.comp σ')
                     ≈α (ntm.mvar (F := F) [] x).subst θ) = true := by
@@ -536,7 +536,7 @@ theorem UnifProblem.solve_entailsUnder (Pr : UnifProblem F X 𝔸) (Γ : Context
       simp only [Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨hΓeq, hσeq⟩ := h
       subst hΓeq; subst hσeq
-      have habs0 : Subst.absorbedBy Δ ([] : Subst F X 𝔸) θ := Subst.absorbedBy_nil Δ θ
+      have habs0 : Subst.AbsorbedBy Δ ([] : Subst F X 𝔸) θ := Subst.absorbedBy_nil Δ θ
       have hds0 : ∀ p ∈ ([] : List (𝔸 × X)),
           (Δ ⊢ p.1 # (ntm.mvar (F := F) [] p.2).subst θ) = true := by
         intros _ hp; cases hp

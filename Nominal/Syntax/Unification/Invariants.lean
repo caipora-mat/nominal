@@ -86,17 +86,17 @@ def UnifProblem.allMetavars : UnifProblem F X 𝔸 → Finset X
     simp [UnifProblem.allMetavars_cons, ih, Finset.union_assoc]
 
 /-- `σ` is disjoint from `Pr`'s metavariables. -/
-def Subst.disjointPr (σ : Subst F X 𝔸) (Pr : UnifProblem F X 𝔸) : Prop :=
+def Subst.DisjointPr (σ : Subst F X 𝔸) (Pr : UnifProblem F X 𝔸) : Prop :=
   ∀ x ∈ UnifProblem.allMetavars Pr, x ∉ Subst.dom σ
 
 lemma Subst.disjointPr_cons {σ : Subst F X 𝔸} {c : UnifConstraint F X 𝔸}
-    {rest : UnifProblem F X 𝔸} (h : σ.disjointPr (c :: rest)) :
-    σ.disjointPr rest := by
+    {rest : UnifProblem F X 𝔸} (h : σ.DisjointPr (c :: rest)) :
+    σ.DisjointPr rest := by
   intro x hx; exact h x (by simp [hx])
 
 lemma Subst.disjointPr_append_of {σ : Subst F X 𝔸} {Pr Pr' : UnifProblem F X 𝔸}
-    (h1 : σ.disjointPr Pr) (h2 : σ.disjointPr Pr') :
-    σ.disjointPr (Pr ++ Pr') := by
+    (h1 : σ.DisjointPr Pr) (h2 : σ.DisjointPr Pr') :
+    σ.DisjointPr (Pr ++ Pr') := by
   intro x hx
   simp only [UnifProblem.allMetavars_append, Finset.mem_union] at hx
   rcases hx with hx | hx
@@ -105,7 +105,7 @@ lemma Subst.disjointPr_append_of {σ : Subst F X 𝔸} {Pr Pr' : UnifProblem F X
 
 lemma Subst.disjointPr_subset {σ : Subst F X 𝔸} {Pr Pr' : UnifProblem F X 𝔸}
     (h : UnifProblem.allMetavars Pr' ⊆ UnifProblem.allMetavars Pr)
-    (hdisj : σ.disjointPr Pr) : σ.disjointPr Pr' :=
+    (hdisj : σ.DisjointPr Pr) : σ.DisjointPr Pr' :=
   fun x hx => hdisj x (h hx)
 
 mutual
@@ -316,12 +316,12 @@ lemma instantiation_invariant
     (σ : Subst F X 𝔸) (rest : UnifProblem F X 𝔸) (c : UnifConstraint F X 𝔸)
     (x : X) (u_perm : ntm F X 𝔸)
     (hσ : σ.IsIdempotent)
-    (hdisj : σ.disjointPr (c :: rest))
+    (hdisj : σ.DisjointPr (c :: rest))
     (hx_in_c : x ∈ c.metavars)
     (hu_perm_in_c : ∀ z ∈ u_perm.metavars, z ∈ c.metavars)
     (hocc : u_perm.occursIn x = false) :
     (σ.comp [(x, u_perm)]).IsIdempotent ∧
-    (σ.comp [(x, u_perm)]).disjointPr (rest.applySubst [(x, u_perm)]) := by
+    (σ.comp [(x, u_perm)]).DisjointPr (rest.applySubst [(x, u_perm)]) := by
   have hx_dom : x ∉ Subst.dom σ := by
     apply hdisj
     simp [UnifProblem.allMetavars_cons]; left; exact hx_in_c
@@ -350,14 +350,14 @@ lemma instantiation_invariant
       rw [ntm.occursIn_false_iff_not_mem_metavars] at hocc
       exact hocc hy_perm
 
-/-- One unifStep preserves σ.IsIdempotent and σ.disjointPr (under invariant). -/
+/-- One unifStep preserves σ.IsIdempotent and σ.DisjointPr (under invariant). -/
 lemma unifStep_next_idempotent_and_disjoint
     (c : UnifConstraint F X 𝔸) (rest : UnifProblem F X 𝔸) (σ : Subst F X 𝔸)
     (Pr' : UnifProblem F X 𝔸) (σ_next : Subst F X 𝔸)
     (h : unifStep c rest σ = .next Pr' σ_next)
     (hσ : σ.IsIdempotent)
-    (hdisj : σ.disjointPr (c :: rest)) :
-    σ_next.IsIdempotent ∧ σ_next.disjointPr Pr' := by
+    (hdisj : σ.DisjointPr (c :: rest)) :
+    σ_next.IsIdempotent ∧ σ_next.DisjointPr Pr' := by
   cases UnifRule.of_unifStep h with
   | fresh a t cs ht hcs =>
     refine ⟨hσ, ?_⟩

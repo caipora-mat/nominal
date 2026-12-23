@@ -152,7 +152,7 @@ lemma unifStep_next_sound
     (τ : Subst F X 𝔸) (σ_extra : Subst F X 𝔸)
     (h : unifStep c rest σ = .next Pr' σ')
     (hσ : Subst.IsIdempotent σ)
-    (hdisj : Subst.disjointPr σ (c :: rest))
+    (hdisj : Subst.DisjointPr σ (c :: rest))
     (hτ_act : ∀ t : ntm F X 𝔸, t.subst τ = (t.subst σ').subst σ_extra)
     (hΓ : Problem.Entails Γ (UnifProblem.toConstraint (UnifProblem.applySubst Pr' τ))) :
     Problem.Entails Γ (UnifProblem.toConstraint (UnifProblem.applySubst (c :: rest) τ)) := by
@@ -346,7 +346,7 @@ theorem unify_sound (Γ : Context 𝔸 X) :
       ∀ (ds' : List (𝔸 × X)) (σ' : Subst F X 𝔸),
         unify Pr σ ds = some (ds', σ') →
         Subst.IsIdempotent σ →
-        Subst.disjointPr σ Pr →
+        Subst.DisjointPr σ Pr →
         (∀ p ∈ ds', (Γ ⊢ p.1 # (ntm.mvar (F := F) [] p.2).subst σ') = true) →
         Problem.Entails Γ (UnifProblem.applySubst Pr σ').toConstraint ∧
         (∀ p ∈ ds, (Γ ⊢ p.1 # (ntm.mvar (F := F) [] p.2).subst σ') = true) := by
@@ -418,7 +418,7 @@ theorem UnifProblem.solve_sound (Pr : UnifProblem F X 𝔸) (Γ : Context 𝔸 X
       have ⟨_, hfresh⟩ := finalizeDeferred_sound σ_u ds ∅ Γ_fin hf
       have hσ_empty : Subst.IsIdempotent ([] : Subst F X 𝔸) := by
         intro x; simp
-      have hdisj_empty : Subst.disjointPr ([] : Subst F X 𝔸) Pr := by
+      have hdisj_empty : Subst.DisjointPr ([] : Subst F X 𝔸) Pr := by
         intro x _; simp [Subst.dom]
       exact (unify_sound Γ_fin Pr [] [] ds σ_u hu hσ_empty hdisj_empty hfresh).1
 
@@ -430,7 +430,7 @@ theorem unify_preserves_idempotent :
       (ds' : List (𝔸 × X)) (σ' : Subst F X 𝔸),
       unify Pr σ ds = some (ds', σ') →
       Subst.IsIdempotent σ →
-      Subst.disjointPr σ Pr →
+      Subst.DisjointPr σ Pr →
       σ'.IsIdempotent := by
   intro Pr σ ds
   induction Pr, σ, ds using unify.induct with
@@ -475,7 +475,7 @@ theorem UnifProblem.solve_idempotent (Pr : UnifProblem F X 𝔸) (Γ : Context �
       subst hσeq
       have hσ_empty : Subst.IsIdempotent ([] : Subst F X 𝔸) := by
         intro x; simp
-      have hdisj_empty : Subst.disjointPr ([] : Subst F X 𝔸) Pr := by
+      have hdisj_empty : Subst.DisjointPr ([] : Subst F X 𝔸) Pr := by
         intro x _; simp [Subst.dom]
       exact unify_preserves_idempotent Pr [] [] ds σ_u hu hσ_empty hdisj_empty
 

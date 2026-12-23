@@ -10,12 +10,12 @@ variable {F X 𝔸 : Type*} [DecidableEq F] [DecidableEq X] [Name 𝔸]
 
 /-- The accumulated substitution `σ` is consistent with `θ` modulo `Δ`:
     inductive invariant carried through `unify_le`.  Maribel Theorem 35. -/
-def Subst.absorbedBy (Δ : Context 𝔸 X) (σ θ : Subst F X 𝔸) : Prop :=
+def Subst.AbsorbedBy (Δ : Context 𝔸 X) (σ θ : Subst F X 𝔸) : Prop :=
   ∀ x : X, (Δ ⊢ ((ntm.mvar (F := F) [] x).subst σ).subst θ ≈α
                (ntm.mvar (F := F) [] x).subst θ) = true
 
 @[simp] lemma Subst.absorbedBy_nil (Δ : Context 𝔸 X) (θ : Subst F X 𝔸) :
-    Subst.absorbedBy Δ ([] : Subst F X 𝔸) θ := by
+    Subst.AbsorbedBy Δ ([] : Subst F X 𝔸) θ := by
   intro x
   simp only [ntm.subst_nil]
   exact alphaEquiv_refl _ _
@@ -41,9 +41,9 @@ lemma alphaEquiv_consistency_mvar_right
 
 lemma Subst.absorbedBy_append (Δ : Context 𝔸 X) (σ θ : Subst F X 𝔸)
     (x : X) (u_perm : ntm F X 𝔸)
-    (habs : Subst.absorbedBy Δ σ θ)
+    (habs : Subst.AbsorbedBy Δ σ θ)
     (hu : (Δ ⊢ u_perm.subst θ ≈α (ntm.mvar (F := F) [] x).subst θ) = true) :
-    Subst.absorbedBy Δ (σ.comp [(x, u_perm)]) θ := by
+    Subst.AbsorbedBy Δ (σ.comp [(x, u_perm)]) θ := by
   intro y
   rw [ntm.subst_mvar_nil_comp]
   simp only [ntm.subst_singleton]
@@ -113,8 +113,8 @@ lemma unifStep_next_le
     (Δ : Context 𝔸 X) (θ : Subst F X 𝔸)
     (h : unifStep c rest σ = .next Pr' σ_next)
     (hθ : Solution.Satisfies Δ θ (c :: rest))
-    (habs : Subst.absorbedBy Δ σ θ) :
-    Solution.Satisfies Δ θ Pr' ∧ Subst.absorbedBy Δ σ_next θ := by
+    (habs : Subst.AbsorbedBy Δ σ θ) :
+    Solution.Satisfies Δ θ Pr' ∧ Subst.AbsorbedBy Δ σ_next θ := by
   obtain ⟨hΓ, hidem⟩ := hθ
   have hc : Constraint.Entails Δ (c.applySubst θ).toConstraint = true :=
     entails_head_of_satisfies c rest Δ θ ⟨hΓ, hidem⟩
@@ -497,9 +497,9 @@ lemma unify_le :
       (Δ : Context 𝔸 X) (θ : Subst F X 𝔸),
       unify Pr σ ds = some (ds', σ') →
       Solution.Satisfies Δ θ Pr →
-      Subst.absorbedBy Δ σ θ →
+      Subst.AbsorbedBy Δ σ θ →
       (∀ p ∈ ds, (Δ ⊢ p.1 # (ntm.mvar (F := F) [] p.2).subst θ) = true) →
-      Subst.absorbedBy Δ σ' θ ∧
+      Subst.AbsorbedBy Δ σ' θ ∧
       (∀ p ∈ ds', (Δ ⊢ p.1 # (ntm.mvar (F := F) [] p.2).subst θ) = true) := by
   intro Pr σ ds
   induction Pr, σ, ds using unify.induct with
@@ -537,7 +537,7 @@ lemma unify_none_no_solution :
     ∀ (Pr : UnifProblem F X 𝔸) (σ : Subst F X 𝔸) (ds : List (𝔸 × X)),
       unify Pr σ ds = none →
       ∀ (Δ : Context 𝔸 X) (θ : Subst F X 𝔸),
-        Subst.absorbedBy Δ σ θ → ¬ Solution.Satisfies Δ θ Pr := by
+        Subst.AbsorbedBy Δ σ θ → ¬ Solution.Satisfies Δ θ Pr := by
   intro Pr σ ds
   induction Pr, σ, ds using unify.induct with
   | case1 σ ds =>
@@ -567,7 +567,7 @@ lemma finalizeDeferred_le :
     ∀ (deferred : List (𝔸 × X)) (σ : Subst F X 𝔸)
       (Γ_init Γ : Context 𝔸 X) (Δ : Context 𝔸 X) (θ : Subst F X 𝔸),
       finalizeDeferred deferred σ Γ_init = some Γ →
-      Subst.absorbedBy Δ σ θ →
+      Subst.AbsorbedBy Δ σ θ →
       (∀ p ∈ deferred, (Δ ⊢ p.1 # (ntm.mvar (F := F) [] p.2).subst θ) = true) →
       Γ_init.EntailsUnder Δ θ = true →
       Γ.EntailsUnder Δ θ = true
@@ -647,7 +647,7 @@ lemma finalizeDeferred_none_no_solution :
     ∀ (ds : List (𝔸 × X)) (σ : Subst F X 𝔸) (Γ_init : Context 𝔸 X),
       finalizeDeferred ds σ Γ_init = none →
       ∀ (Δ : Context 𝔸 X) (θ : Subst F X 𝔸),
-        Subst.absorbedBy Δ σ θ →
+        Subst.AbsorbedBy Δ σ θ →
         ¬ (∀ p ∈ ds, (Δ ⊢ p.1 # (ntm.mvar (F := F) [] p.2).subst θ) = true)
   | [], σ, Γ_init, h, Δ, θ, _, _ => by
       simp [finalizeDeferred] at h
@@ -696,7 +696,7 @@ theorem UnifProblem.solve_principal
         simp only [Option.some.injEq, Prod.mk.injEq] at h
         obtain ⟨hΓeq, hσeq⟩ := h
         subst hΓeq; subst hσeq
-        have habs0 : Subst.absorbedBy Δ ([] : Subst F X 𝔸) θ :=
+        have habs0 : Subst.AbsorbedBy Δ ([] : Subst F X 𝔸) θ :=
           Subst.absorbedBy_nil Δ θ
         have hds0 : ∀ p ∈ ([] : List (𝔸 × X)),
             (Δ ⊢ p.1 # (ntm.mvar (F := F) [] p.2).subst θ) = true := by
@@ -730,7 +730,7 @@ theorem UnifProblem.solve_none_no_solution (Pr : UnifProblem F X 𝔸)
       simp only at h
       cases hf : finalizeDeferred ds σ_u ∅ with
       | none =>
-          have habs0 : Subst.absorbedBy Δ ([] : Subst F X 𝔸) θ := Subst.absorbedBy_nil Δ θ
+          have habs0 : Subst.AbsorbedBy Δ ([] : Subst F X 𝔸) θ := Subst.absorbedBy_nil Δ θ
           have hds0 : ∀ p ∈ ([] : List (𝔸 × X)),
               (Δ ⊢ p.1 # (ntm.mvar (F := F) [] p.2).subst θ) = true := by
             intro _ hp; cases hp
