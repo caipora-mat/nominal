@@ -1,5 +1,5 @@
 import Nominal.Syntax.Terms
-import Nominal.Syntax.Ds
+import Nominal.Syntax.LPerm
 
 namespace Nominal
 

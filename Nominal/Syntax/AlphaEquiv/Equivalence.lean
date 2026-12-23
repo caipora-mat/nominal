@@ -1,4 +1,4 @@
-import Nominal.Syntax.AlphaEquiv.Fresh
+import Nominal.Syntax.AlphaEquiv.FreshPreservation
 import Nominal.Syntax.AlphaEquiv.Equivariance
 
 namespace Nominal

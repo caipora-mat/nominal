@@ -1,6 +1,6 @@
 import Nominal.Syntax.Terms
-import Nominal.Syntax.Ds
-import Nominal.Syntax.Fresh
+import Nominal.Syntax.LPerm
+import Nominal.Syntax.Freshness
 
 namespace Nominal
 

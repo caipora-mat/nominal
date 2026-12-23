@@ -1,6 +1,5 @@
 import Nominal.Core
 import Nominal.Syntax.LPerm
-import Nominal.Syntax.Ds
 import Mathlib.Data.Finset.Basic
 import Mathlib.Data.Multiset.Basic
 

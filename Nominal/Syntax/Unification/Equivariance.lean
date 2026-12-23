@@ -1,5 +1,5 @@
 import Nominal.Syntax.Unification.Algorithm
-import Nominal.Syntax.Rename
+import Nominal.Syntax.Relabel
 
 /-!
 # Equivariance of the unification algorithm

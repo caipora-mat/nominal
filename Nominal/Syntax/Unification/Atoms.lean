@@ -1,5 +1,5 @@
 import Nominal.Syntax.Unification.NominalSet
-import Nominal.Syntax.Unification.Properties
+import Nominal.Syntax.Unification.Soundness
 
 /-!
 # The algorithm introduces no new atoms

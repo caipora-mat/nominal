@@ -39,21 +39,20 @@ Nominal/
     EquivalenceClass.lean # quotients by equivariant equivalences (Pitts 1.7, 2.9)
   Syntax.lean             # re-exports Syntax.*
   Syntax/
-    LPerm.lean            # permutations as lists of swaps
+    LPerm.lean            # permutations as lists of swaps; difference set ds(π, π')
     Terms.lean            # nominal terms (atoms, suspensions, n-ary applications, abstractions)
-    Ds.lean               # difference set ds(π, π')
-    Fresh.lean            # freshness Γ ⊢ a # t, as a Bool-valued function
+    Freshness.lean        # freshness Γ ⊢ a # t, as a Bool-valued function
     AlphaEquiv/           # α-equivalence Γ ⊢ s ≈α t; equivalence; object-level equivariance
     Substitution/         # simultaneous substitution, composition, idempotence
     Problems/             # constraints, problems, entailment
-    Rename.lean           # meta-level renaming of atoms and metavariables (relabel)
-    TermsNominal.lean     # terms, contexts and substitutions form nominal sets
+    Relabel.lean          # meta-level renaming of atoms and metavariables (relabel)
+    NominalSet.lean       # terms, contexts and substitutions form nominal sets
     Unification.lean      # re-exports Unification.*
     Unification/
       Basic.lean          # solutions, instantiation ordering (preorder; partial order on the quotient)
       Algorithm.lean      # unify (first stage), finalizeDeferred (second stage), solve
       Algorithm/          # one-step function, termination measure, helpers
-      Properties.lean     # soundness
+      Soundness.lean      # soundness
       Completeness.lean   # completeness and principality
       Mgu.lean            # solved form; absorption vs. independent witness
       Metavars.lean       # solve introduces no new metavariables

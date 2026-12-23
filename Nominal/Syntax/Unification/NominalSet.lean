@@ -1,5 +1,5 @@
 import Nominal.Syntax.Unification.Equivariance
-import Nominal.Syntax.TermsNominal
+import Nominal.Syntax.NominalSet
 import Nominal.Set.Equivariant
 
 /-!

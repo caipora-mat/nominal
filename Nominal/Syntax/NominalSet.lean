@@ -1,4 +1,4 @@
-import Nominal.Syntax.Rename
+import Nominal.Syntax.Relabel
 import Nominal.Set.Nominal
 
 /-!
