@@ -484,4 +484,67 @@ mutual
       rw [ntm.permute_metavars π t, ntmList.permute_metavars π ts']
 end
 
+/-! ### Size under substitution (for the occurs check) -/
+
+mutual
+  /-- `(.mvar [] x).subst θ` is bounded by `t.subst θ` in size when `x` occurs in `t`. -/
+  lemma ntm.size_subst_ge_var (t : ntm F X 𝔸) (θ : Subst F X 𝔸) (x : X)
+      (h : t.occursIn x = true) :
+      ntmSize ((ntm.mvar (F := F) [] x).subst θ) ≤ ntmSize (t.subst θ) := by
+    match t with
+    | .atm _ => simp [ntm.occursIn] at h
+    | .mvar π y =>
+        simp only [ntm.occursIn, beq_iff_eq] at h
+        subst h
+        conv_rhs => rw [ntm.subst_mvar]
+        rw [ntmPermSize]
+    | .fapp _ ts =>
+        simp only [ntm.occursIn] at h
+        simp only [ntm.subst_fapp, ntmSize]
+        have := ntmList.sizeList_subst_ge_var ts θ x h
+        omega
+    | .abs _ t' =>
+        simp only [ntm.occursIn] at h
+        simp only [ntm.subst_abs, ntmSize]
+        have := ntm.size_subst_ge_var t' θ x h
+        omega
+
+  lemma ntmList.sizeList_subst_ge_var (ts : List (ntm F X 𝔸)) (θ : Subst F X 𝔸)
+      (x : X) (h : ntmList.occursIn x ts = true) :
+      ntmSize ((ntm.mvar (F := F) [] x).subst θ) ≤
+        ntmSize.ntmSizeList (ts.map (·.subst θ)) := by
+    match ts with
+    | [] => simp [ntmList.occursIn] at h
+    | t :: ts' =>
+        simp only [ntmList.occursIn, Bool.or_eq_true] at h
+        simp only [List.map_cons, ntmSize.ntmSizeList]
+        cases h with
+        | inl h =>
+            have := ntm.size_subst_ge_var t θ x h
+            omega
+        | inr h =>
+            have := ntmList.sizeList_subst_ge_var ts' θ x h
+            omega
+end
+
+/-- If `x` occurs in a term that is not a metavariable, `(.mvar [] x).subst θ` is strictly
+    smaller than the term after `θ`. -/
+lemma ntm.size_subst_gt_var_of_nonmvar (u : ntm F X 𝔸) (θ : Subst F X 𝔸) (x : X)
+    (hocc : u.occursIn x = true)
+    (hnon : ∀ π y, u ≠ ntm.mvar π y) :
+    ntmSize ((ntm.mvar (F := F) [] x).subst θ) < ntmSize (u.subst θ) := by
+  match u with
+  | .atm _ => simp [ntm.occursIn] at hocc
+  | .mvar π y => exact absurd rfl (hnon π y)
+  | .fapp _ ts =>
+      simp only [ntm.occursIn] at hocc
+      simp only [ntm.subst_fapp, ntmSize]
+      have := ntmList.sizeList_subst_ge_var ts θ x hocc
+      omega
+  | .abs _ t' =>
+      simp only [ntm.occursIn] at hocc
+      simp only [ntm.subst_abs, ntmSize]
+      have := ntm.size_subst_ge_var t' θ x hocc
+      omega
+
 end Nominal

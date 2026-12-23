@@ -379,160 +379,6 @@ lemma unifStep_ctx_le
           LPermApply_reverse_right]
       exact hcfresh
 
-/-! ### Term size (for the occurs check) -/
-
-mutual
-  def ntm.size : ntm F X 𝔸 → ℕ
-    | .atm _     => 1
-    | .mvar _ _  => 1
-    | .fapp _ ts => 1 + ntmList.sumSize ts
-    | .abs _ t   => 1 + t.size
-
-  def ntmList.sumSize : List (ntm F X 𝔸) → ℕ
-    | []      => 0
-    | t :: ts => t.size + ntmList.sumSize ts
-end
-
-@[simp] lemma ntm.size_atm (a : 𝔸) : (ntm.atm (F := F) (X := X) a).size = 1 := rfl
-@[simp] lemma ntm.size_mvar (π : LPerm 𝔸) (x : X) :
-    (ntm.mvar (F := F) π x).size = 1 := rfl
-@[simp] lemma ntm.size_fapp (f : F) (ts : List (ntm F X 𝔸)) :
-    (ntm.fapp f ts).size = 1 + ntmList.sumSize ts := rfl
-@[simp] lemma ntm.size_abs (a : 𝔸) (t : ntm F X 𝔸) :
-    (ntm.abs a t).size = 1 + t.size := rfl
-
-@[simp] lemma ntmList.sumSize_nil : ntmList.sumSize ([] : List (ntm F X 𝔸)) = 0 := rfl
-@[simp] lemma ntmList.sumSize_cons (t : ntm F X 𝔸) (ts : List (ntm F X 𝔸)) :
-    ntmList.sumSize (t :: ts) = t.size + ntmList.sumSize ts := rfl
-
-mutual
-  lemma ntm.size_permute (t : ntm F X 𝔸) (π : LPerm 𝔸) :
-      (t.permute π).size = t.size := by
-    match t with
-    | .atm _    => simp [ntm.permute, ntm.size]
-    | .mvar _ _ => simp [ntm.permute, ntm.size]
-    | .fapp _ ts =>
-        simp only [ntm.permute, ntm.size_fapp]
-        congr 1
-        exact ntmList.sumSize_permute ts π
-    | .abs _ t' =>
-        simp only [ntm.permute, ntm.size_abs]
-        rw [ntm.size_permute t' π]
-
-  lemma ntmList.sumSize_permute (ts : List (ntm F X 𝔸)) (π : LPerm 𝔸) :
-      ntmList.sumSize (ts.map (·.permute π)) = ntmList.sumSize ts := by
-    match ts with
-    | []      => rfl
-    | t :: ts' =>
-        simp only [List.map_cons, ntmList.sumSize_cons]
-        rw [ntm.size_permute t π, ntmList.sumSize_permute ts' π]
-end
-
-mutual
-  lemma ntm.alphaEquiv_size (Γ : Context 𝔸 X) (s t : ntm F X 𝔸)
-      (h : (Γ ⊢ s ≈α t) = true) : s.size = t.size := by
-    match s, t with
-    | .atm _, .atm _ => rfl
-    | .mvar _ _, .mvar _ _ => rfl
-    | .fapp _ ss, .fapp _ ts =>
-        simp only [alphaEquiv, Bool.and_eq_true, decide_eq_true_eq] at h
-        obtain ⟨_, hL⟩ := h
-        simp only [ntm.size_fapp]
-        congr 1
-        exact ntm.alphaEquivList_sumSize Γ ss ts hL
-    | .abs a s', .abs b t' =>
-        simp only [alphaEquiv] at h
-        by_cases hab : a = b
-        · subst hab
-          rw [if_pos rfl] at h
-          simp only [ntm.size_abs]
-          congr 1
-          exact ntm.alphaEquiv_size Γ s' t' h
-        · rw [if_neg hab] at h
-          simp only [decide_eq_true_eq] at h
-          obtain ⟨hperm, _⟩ := h
-          have := ntm.alphaEquiv_size Γ (s'.permute [(b, a)]) t' hperm
-          rw [ntm.size_permute] at this
-          simp only [ntm.size_abs]
-          exact congrArg (1 + ·) this
-    | .atm _, .mvar _ _ | .atm _, .fapp _ _ | .atm _, .abs _ _
-    | .mvar _ _, .atm _ | .mvar _ _, .fapp _ _ | .mvar _ _, .abs _ _
-    | .fapp _ _, .atm _ | .fapp _ _, .mvar _ _ | .fapp _ _, .abs _ _
-    | .abs _ _, .atm _ | .abs _ _, .mvar _ _ | .abs _ _, .fapp _ _ =>
-        simp [alphaEquiv] at h
-
-  lemma ntm.alphaEquivList_sumSize (Γ : Context 𝔸 X)
-      (ss ts : List (ntm F X 𝔸)) (h : alphaEquivList Γ ss ts = true) :
-      ntmList.sumSize ss = ntmList.sumSize ts := by
-    match ss, ts with
-    | [], []   => rfl
-    | [], _ :: _ | _ :: _, [] => simp [alphaEquivList] at h
-    | s :: ss', t :: ts' =>
-        simp [alphaEquivList] at h
-        simp only [ntmList.sumSize_cons]
-        rw [ntm.alphaEquiv_size Γ s t h.1, ntm.alphaEquivList_sumSize Γ ss' ts' h.2]
-end
-
-mutual
-  /-- `(.mvar [] x).subst θ` is bounded by `t.subst θ` in size when `x ∈ vars(t)`. -/
-  lemma ntm.size_subst_ge_var (t : ntm F X 𝔸) (θ : Subst F X 𝔸) (x : X)
-      (h : t.occursIn x = true) :
-      ((ntm.mvar (F := F) [] x).subst θ).size ≤ (t.subst θ).size := by
-    match t with
-    | .atm _ => simp [ntm.occursIn] at h
-    | .mvar π y =>
-        simp only [ntm.occursIn, beq_iff_eq] at h
-        subst h
-        conv_rhs => rw [ntm.subst_mvar]
-        rw [ntm.size_permute]
-    | .fapp _ ts =>
-        simp only [ntm.occursIn] at h
-        simp only [ntm.subst_fapp, ntm.size_fapp]
-        have := ntmList.sumSize_subst_ge_var ts θ x h
-        omega
-    | .abs _ t' =>
-        simp only [ntm.occursIn] at h
-        simp only [ntm.subst_abs, ntm.size_abs]
-        have := ntm.size_subst_ge_var t' θ x h
-        omega
-
-  lemma ntmList.sumSize_subst_ge_var (ts : List (ntm F X 𝔸)) (θ : Subst F X 𝔸)
-      (x : X) (h : ntmList.occursIn x ts = true) :
-      ((ntm.mvar (F := F) [] x).subst θ).size ≤ ntmList.sumSize (ts.map (·.subst θ)) := by
-    match ts with
-    | [] => simp [ntmList.occursIn] at h
-    | t :: ts' =>
-        simp only [ntmList.occursIn, Bool.or_eq_true] at h
-        simp only [List.map_cons, ntmList.sumSize_cons]
-        cases h with
-        | inl h =>
-            have := ntm.size_subst_ge_var t θ x h
-            have : 0 ≤ ntmList.sumSize (ts'.map (·.subst θ)) := Nat.zero_le _
-            omega
-        | inr h =>
-            have := ntmList.sumSize_subst_ge_var ts' θ x h
-            have : 0 ≤ (t.subst θ).size := Nat.zero_le _
-            omega
-end
-
-lemma ntm.size_subst_gt_var_of_nonmvar (u : ntm F X 𝔸) (θ : Subst F X 𝔸) (x : X)
-    (hocc : u.occursIn x = true)
-    (hnon : ∀ π y, u ≠ ntm.mvar π y) :
-    ((ntm.mvar (F := F) [] x).subst θ).size < (u.subst θ).size := by
-  match u with
-  | .atm _ => simp [ntm.occursIn] at hocc
-  | .mvar π y => exact absurd rfl (hnon π y)
-  | .fapp _ ts =>
-      simp only [ntm.occursIn] at hocc
-      simp only [ntm.subst_fapp, ntm.size_fapp]
-      have := ntmList.sumSize_subst_ge_var ts θ x hocc
-      omega
-  | .abs _ t' =>
-      simp only [ntm.occursIn] at hocc
-      simp only [ntm.subst_abs, ntm.size_abs]
-      have := ntm.size_subst_ge_var t' θ x hocc
-      omega
-
 /-! ### Failure means no solution -/
 
 mutual
@@ -667,7 +513,7 @@ lemma unifStep_fail_no_solution
         have hsize := ntm.alphaEquiv_size _ _ _ hc
         have hgt := ntm.size_subst_gt_var_of_nonmvar
           (ntm.fapp (X := X) (𝔸 := 𝔸) f ts) θ x hocc (by intro _ _ heq; cases heq)
-        rw [ntm.subst_mvar, ntm.size_permute] at hsize
+        rw [ntm.subst_mvar, ntmPermSize] at hsize
         omega
       | abs b t' =>
         have hocc : (ntm.abs (F := F) (X := X) b t').occursIn x = true := by
@@ -680,7 +526,7 @@ lemma unifStep_fail_no_solution
         have hsize := ntm.alphaEquiv_size _ _ _ hc
         have hgt := ntm.size_subst_gt_var_of_nonmvar
           (ntm.abs (F := F) (X := X) b t') θ x hocc (by intro _ _ heq; cases heq)
-        rw [ntm.subst_mvar, ntm.size_permute] at hsize
+        rw [ntm.subst_mvar, ntmPermSize] at hsize
         omega
     | fapp f ss =>
       cases t with
@@ -698,7 +544,7 @@ lemma unifStep_fail_no_solution
         have hsize := ntm.alphaEquiv_size _ _ _ hc
         have hgt := ntm.size_subst_gt_var_of_nonmvar
           (ntm.fapp (X := X) (𝔸 := 𝔸) f ss) θ x hocc (by intro _ _ heq; cases heq)
-        rw [ntm.subst_mvar (π := π) (y := x), ntm.size_permute] at hsize
+        rw [ntm.subst_mvar (π := π) (y := x), ntmPermSize] at hsize
         omega
       | fapp g ts =>
         by_cases hfg : f = g ∧ ss.length = ts.length
@@ -730,7 +576,7 @@ lemma unifStep_fail_no_solution
         have hsize := ntm.alphaEquiv_size _ _ _ hc
         have hgt := ntm.size_subst_gt_var_of_nonmvar
           (ntm.abs (F := F) (X := X) a s') θ x hocc (by intro _ _ heq; cases heq)
-        rw [ntm.subst_mvar (π := π) (y := x), ntm.size_permute] at hsize
+        rw [ntm.subst_mvar (π := π) (y := x), ntmPermSize] at hsize
         omega
       | fapp _ _ =>
         simp [UnifConstraint.applySubst, UnifConstraint.toConstraint, Constraint.Entails,

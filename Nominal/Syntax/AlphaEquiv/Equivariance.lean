@@ -422,4 +422,50 @@ lemma ntm.alphaEquiv_permute_permute_reverse_self (Γ : Context 𝔸 X)
   rw [List.reverse_reverse] at this
   exact this
 
+/-! ### α-equivalent terms have the same size -/
+
+mutual
+  /-- α-equivalent terms have the same size. -/
+  lemma ntm.alphaEquiv_size (Γ : Context 𝔸 X) (s t : ntm F X 𝔸)
+      (h : (Γ ⊢ s ≈α t) = true) : ntmSize s = ntmSize t := by
+    match s, t with
+    | .atm _, .atm _ => rfl
+    | .mvar _ _, .mvar _ _ => rfl
+    | .fapp _ ss, .fapp _ ts =>
+        simp only [alphaEquiv, decide_eq_true_eq] at h
+        obtain ⟨_, hL⟩ := h
+        simp only [ntmSize]
+        rw [ntm.alphaEquivList_sizeList Γ ss ts hL]
+    | .abs a s', .abs b t' =>
+        simp only [alphaEquiv] at h
+        by_cases hab : a = b
+        · subst hab
+          rw [if_pos rfl] at h
+          simp only [ntmSize]
+          rw [ntm.alphaEquiv_size Γ s' t' h]
+        · rw [if_neg hab] at h
+          simp only [decide_eq_true_eq] at h
+          obtain ⟨hperm, _⟩ := h
+          have := ntm.alphaEquiv_size Γ (s'.permute [(b, a)]) t' hperm
+          rw [ntmPermSize] at this
+          simp only [ntmSize]
+          rw [this]
+    | .atm _, .mvar _ _ | .atm _, .fapp _ _ | .atm _, .abs _ _
+    | .mvar _ _, .atm _ | .mvar _ _, .fapp _ _ | .mvar _ _, .abs _ _
+    | .fapp _ _, .atm _ | .fapp _ _, .mvar _ _ | .fapp _ _, .abs _ _
+    | .abs _ _, .atm _ | .abs _ _, .mvar _ _ | .abs _ _, .fapp _ _ =>
+        simp [alphaEquiv] at h
+
+  lemma ntm.alphaEquivList_sizeList (Γ : Context 𝔸 X)
+      (ss ts : List (ntm F X 𝔸)) (h : alphaEquivList Γ ss ts = true) :
+      ntmSize.ntmSizeList ss = ntmSize.ntmSizeList ts := by
+    match ss, ts with
+    | [], []   => rfl
+    | [], _ :: _ | _ :: _, [] => simp [alphaEquivList] at h
+    | s :: ss', t :: ts' =>
+        simp [alphaEquivList] at h
+        simp only [ntmSize.ntmSizeList]
+        rw [ntm.alphaEquiv_size Γ s t h.1, ntm.alphaEquivList_sizeList Γ ss' ts' h.2]
+end
+
 end Nominal
