@@ -8,41 +8,6 @@ variable {F X 𝔸 : Type*} [DecidableEq F] [DecidableEq X] [Name 𝔸]
 
 /-! ### Entailment helpers -/
 
-/-- Convert + applySubst commute. -/
-@[simp] lemma UnifConstraint.toConstraint_applySubst (c : UnifConstraint F X 𝔸)
-    (σ : Subst F X 𝔸) :
-    (c.applySubst σ).toConstraint = c.toConstraint.applySubst σ := by
-  cases c <;> simp [UnifConstraint.applySubst, UnifConstraint.toConstraint,
-                    Constraint.applySubst]
-
-@[simp] lemma UnifProblem.toConstraint_applySubst (Pr : UnifProblem F X 𝔸)
-    (σ : Subst F X 𝔸) :
-    (Pr.applySubst σ).toConstraint = Pr.toConstraint.applySubst σ := by
-  simp [UnifProblem.toConstraint, UnifProblem.applySubst, Problem.applySubst,
-        List.map_map, Function.comp_def]
-
-@[simp] lemma UnifProblem.applySubst_cons (c : UnifConstraint F X 𝔸)
-    (rest : UnifProblem F X 𝔸) (σ : Subst F X 𝔸) :
-    UnifProblem.applySubst (c :: rest) σ =
-      c.applySubst σ :: UnifProblem.applySubst rest σ := rfl
-
-@[simp] lemma UnifProblem.toConstraint_cons (c : UnifConstraint F X 𝔸)
-    (rest : UnifProblem F X 𝔸) :
-    UnifProblem.toConstraint (c :: rest) =
-      c.toConstraint :: UnifProblem.toConstraint rest := rfl
-
-/-- `Problem.Entails` on a cons. -/
-lemma Problem.Entails_cons {Γ : Context 𝔸 X} {c : Constraint F X 𝔸}
-    {P : Problem F X 𝔸} :
-    Problem.Entails Γ (c :: P) ↔ c.Entails Γ ∧ Problem.Entails Γ P := by
-  constructor
-  · intro h
-    refine ⟨h c List.mem_cons_self, fun c' hc' => h c' (List.mem_cons_of_mem _ hc')⟩
-  · rintro ⟨hc, hP⟩ c' hc'
-    rcases List.mem_cons.mp hc' with rfl | hc'
-    · exact hc
-    · exact hP c' hc'
-
 /-- Pairwise entailment on `ss.zip ts` (substituted form) gives `alphaEquivList`
     on the substituted lists. -/
 lemma alphaEquivList_of_zip_subst_entails (Γ : Context 𝔸 X) (σ : Subst F X 𝔸) :

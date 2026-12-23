@@ -199,4 +199,29 @@ theorem UnifProblem.solutions_permute (π : LPerm 𝔸) (Pr : UnifProblem F X �
   simp [UnifProblem.Solutions, Solution.Satisfies, Problem.Entails, UnifProblem.permute,
     UnifProblem.applySubst, UnifProblem.toConstraint, UnifConstraint.entails_permute]
 
+/-! ### `simp` lemmas for `applySubst` and `toConstraint` -/
+
+/-- `toConstraint` commutes with applying a substitution. -/
+@[simp] lemma UnifConstraint.toConstraint_applySubst (c : UnifConstraint F X 𝔸)
+    (σ : Subst F X 𝔸) :
+    (c.applySubst σ).toConstraint = c.toConstraint.applySubst σ := by
+  cases c <;> simp [UnifConstraint.applySubst, UnifConstraint.toConstraint,
+                    Constraint.applySubst]
+
+@[simp] lemma UnifProblem.toConstraint_applySubst (Pr : UnifProblem F X 𝔸)
+    (σ : Subst F X 𝔸) :
+    (Pr.applySubst σ).toConstraint = Pr.toConstraint.applySubst σ := by
+  simp [UnifProblem.toConstraint, UnifProblem.applySubst, Problem.applySubst,
+        List.map_map, Function.comp_def]
+
+@[simp] lemma UnifProblem.applySubst_cons (c : UnifConstraint F X 𝔸)
+    (rest : UnifProblem F X 𝔸) (σ : Subst F X 𝔸) :
+    UnifProblem.applySubst (c :: rest) σ =
+      c.applySubst σ :: UnifProblem.applySubst rest σ := rfl
+
+@[simp] lemma UnifProblem.toConstraint_cons (c : UnifConstraint F X 𝔸)
+    (rest : UnifProblem F X 𝔸) :
+    UnifProblem.toConstraint (c :: rest) =
+      c.toConstraint :: UnifProblem.toConstraint rest := rfl
+
 end Nominal

@@ -117,4 +117,16 @@ lemma Problem.Entails_append_iff {Γ : Context 𝔸 X} {P Q : Problem F X 𝔸} 
     · exact h1 c hc
     · exact h2 c hc
 
+/-- `Problem.Entails` on a cons. -/
+lemma Problem.Entails_cons {Γ : Context 𝔸 X} {c : Constraint F X 𝔸}
+    {P : Problem F X 𝔸} :
+    Problem.Entails Γ (c :: P) ↔ c.Entails Γ ∧ Problem.Entails Γ P := by
+  constructor
+  · intro h
+    refine ⟨h c List.mem_cons_self, fun c' hc' => h c' (List.mem_cons_of_mem _ hc')⟩
+  · rintro ⟨hc, hP⟩ c' hc'
+    rcases List.mem_cons.mp hc' with rfl | hc'
+    · exact hc
+    · exact hP c' hc'
+
 end Nominal
