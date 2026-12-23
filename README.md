@@ -52,6 +52,7 @@ Nominal/
       Basic.lean          # solutions, instantiation ordering (preorder; partial order on the quotient)
       Algorithm.lean      # unify (first stage), finalizeDeferred (second stage), solve
       Algorithm/          # one-step function, termination measure, helpers
+      Invariants.lean     # one step: σ grows, stays disjoint and idempotent
       Soundness.lean      # soundness
       Completeness.lean   # completeness and principality
       Mgu.lean            # solved form; absorption vs. independent witness
