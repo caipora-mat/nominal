@@ -280,7 +280,7 @@ lemma unifStep_next_sound
     simp only [UnifConstraint.applySubst, UnifConstraint.toConstraint,
                Constraint.Entails]
     rw [ntm.subst_mvar π x τ, ntm.subst_mvar π' x τ]
-    apply ntm.alphaEquiv_of_perm_fresh
+    apply alphaEquiv_invariance_mp
     intro n hn
     have hmem : n ∈ dsList π π' := (mem_dsList_iff_mem_ds n π π').mpr hn
     have hcfresh : Constraint.fresh n (((ntm.mvar (F := F) [] x : ntm F X 𝔸).subst τ)) ∈
