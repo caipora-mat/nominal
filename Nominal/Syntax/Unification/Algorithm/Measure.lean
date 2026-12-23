@@ -7,41 +7,6 @@ open Core
 variable {F X 𝔸 : Type*} [DecidableEq F] [DecidableEq X] [Name 𝔸]
 
 
-mutual
-  def ntm.metavars : ntm F X 𝔸 → Finset X
-    | .atm _     => ∅
-    | .mvar _ x  => {x}
-    | .fapp _ ts => ntmList.metavars ts
-    | .abs _ t   => t.metavars
-
-  def ntmList.metavars : List (ntm F X 𝔸) → Finset X
-    | []      => ∅
-    | t :: ts => t.metavars ∪ ntmList.metavars ts
-end
-
-mutual
-  lemma ntm.permute_metavars (π : LPerm 𝔸) (t : ntm F X 𝔸) :
-      (t.permute π).metavars = t.metavars := by
-    match t with
-    | .atm _    => simp [ntm.permute, ntm.metavars]
-    | .mvar _ _ => simp [ntm.permute, ntm.metavars]
-    | .fapp _ ts =>
-      simp only [ntm.permute, ntm.metavars]
-      exact ntmList.permute_metavars π ts
-    | .abs _ t' =>
-      simp only [ntm.permute, ntm.metavars]
-      exact ntm.permute_metavars π t'
-
-  lemma ntmList.permute_metavars (π : LPerm 𝔸) (ts : List (ntm F X 𝔸)) :
-      ntmList.metavars (ts.map (·.permute π)) = ntmList.metavars ts := by
-    match ts with
-    | []       => simp [ntmList.metavars]
-    | t :: ts' =>
-      simp only [List.map_cons, ntmList.metavars]
-      rw [ntm.permute_metavars π t, ntmList.permute_metavars π ts']
-end
-
-
 /-- Metavariables appearing only in unification constraints. -/
 def UnifProblem.unifVars (Pr : UnifProblem F X 𝔸) : Finset X :=
   Pr.foldl (fun acc c => match c with
