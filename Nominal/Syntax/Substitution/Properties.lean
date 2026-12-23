@@ -311,4 +311,108 @@ lemma Subst.lookupSim_normalize (σ : Subst F X 𝔸) (x : X) :
         simpa using this
       rw [hpx]
 
+/-! ### Lookup and reduced substitutions -/
+
+/-- `Subst.lookup` (recursive) agrees with `Subst.lookupSim` (`find?`-based). -/
+lemma Subst.lookup_getD_eq_lookupSim (ρ : Subst F X 𝔸) (x : X) :
+    (Subst.lookup ρ x).getD (ntm.mvar [] x) = ρ.lookupSim x := by
+  unfold Subst.lookupSim
+  induction ρ with
+  | nil => simp [Subst.lookup]
+  | cons p ρ₀ ih =>
+      obtain ⟨y, s⟩ := p
+      rw [Subst.lookup_cons, List.find?_cons]
+      by_cases hxy : x = y
+      · subst hxy; simp
+      · have hyx : (y == x) = false := by
+          simp only [beq_eq_false_iff_ne]; exact fun h => hxy h.symm
+        rw [if_neg hxy, hyx, ih]
+
+/-- Auxiliary: if every element satisfying `P` also satisfies `Q`, then filtering
+    by `Q` first does not change `find? P`. -/
+private lemma find?_and_of_imp {α : Type*} {P Q : α → Bool} :
+    ∀ {L : List α}, (∀ a ∈ L, P a → Q a) →
+      L.find? (fun a => P a && Q a) = L.find? P
+  | [], _ => rfl
+  | a :: L₀, h => by
+      simp only [List.find?_cons]
+      by_cases hp : P a = true
+      · have hq : Q a = true := h a (by simp) hp
+        simp [hp, hq]
+      · simp only [hp, Bool.false_and]
+        exact find?_and_of_imp (fun a' ha' => h a' (by simp [ha']))
+
+/-- A binding is *trivial* when it maps its variable to itself (`x ↦ x`). -/
+def Subst.isTrivialBinding (p : X × ntm F X 𝔸) : Bool :=
+  match p.2 with
+  | .mvar [] y => decide (y = p.1)
+  | _          => false
+
+lemma Subst.not_isTrivial_iff {p : X × ntm F X 𝔸} :
+    (!Subst.isTrivialBinding p) = true ↔ p.2 ≠ ntm.mvar [] p.1 := by
+  obtain ⟨y0, t0⟩ := p
+  simp only [Subst.isTrivialBinding]
+  cases t0 with
+  | atm _ => simp
+  | fapp _ _ => simp
+  | abs _ _ => simp
+  | mvar π z =>
+      cases π with
+      | nil => simp [decide_eq_false_iff_not, ntm.mvar.injEq]
+      | cons b π' => simp [ntm.mvar.injEq]
+
+/-- The reduction of `σ`: simultaneous normalisation with trivial
+    self-bindings removed. -/
+def Subst.reduce (σ : Subst F X 𝔸) : Subst F X 𝔸 :=
+  σ.normalize.filter (fun p => !Subst.isTrivialBinding p)
+
+/-- The reduction looks up each variable to its full image `x.subst θ`. -/
+lemma Subst.lookupSim_reduce (θ : Subst F X 𝔸) (x : X) :
+    θ.reduce.lookupSim x = (ntm.mvar (F := F) [] x).subst θ := by
+  have hn := Subst.lookupSim_normalize θ x
+  unfold Subst.lookupSim at hn ⊢
+  unfold Subst.reduce
+  rw [List.find?_filter]
+  by_cases hx : (ntm.mvar (F := F) [] x).subst θ = ntm.mvar [] x
+  · have hnone : θ.normalize.find?
+        (fun a => decide (((!Subst.isTrivialBinding a) = true) ∧ ((a.1 == x) = true)))
+        = none := by
+      rw [List.find?_eq_none]
+      intro p hp
+      simp only [decide_eq_true_eq, beq_iff_eq, not_and]
+      intro hnt hpx
+      have hne := Subst.not_isTrivial_iff.mp hnt
+      simp only [Subst.normalize, List.mem_map] at hp
+      obtain ⟨q, _, rfl⟩ := hp
+      simp only at hpx
+      exact hne (by rw [hpx, hx])
+    rw [hnone, Option.elim_none, hx]
+  · have himp : ∀ a ∈ θ.normalize, (a.1 == x) = true → (!Subst.isTrivialBinding a) = true := by
+      intro a ha hax
+      simp only [beq_iff_eq] at hax
+      apply Subst.not_isTrivial_iff.mpr
+      simp only [Subst.normalize, List.mem_map] at ha
+      obtain ⟨q, _, rfl⟩ := ha
+      simp only at hax ⊢
+      rwa [hax]
+    have hcomm : (fun a : X × ntm F X 𝔸 =>
+          decide (((!Subst.isTrivialBinding a) = true) ∧ ((a.1 == x) = true)))
+        = (fun a : X × ntm F X 𝔸 => (a.1 == x) && (!Subst.isTrivialBinding a)) := by
+      funext a
+      cases hb : (!Subst.isTrivialBinding a) <;> cases hc : (a.1 == x) <;> simp
+    rw [hcomm, find?_and_of_imp himp, hn]
+
+/-- `t.subst θ = t.subst θ.reduce` (both simultaneous; no hypothesis on θ). -/
+lemma Subst.subst_eq_reduce (θ : Subst F X 𝔸) :
+    ∀ t : ntm F X 𝔸, t.subst θ = t.subst θ.reduce
+  | .atm a => by simp [ntm.subst_atm]
+  | .mvar π y => by
+      conv_rhs => rw [ntm.subst_mvar, ntm.subst_mvar_nil, Subst.lookup_getD_eq_lookupSim,
+                      Subst.lookupSim_reduce, ← ntm.subst_mvar]
+  | .fapp f ts => by
+      rw [ntm.subst_fapp, ntm.subst_fapp]
+      congr 1
+      exact List.map_congr_left (fun t _ => Subst.subst_eq_reduce θ t)
+  | .abs a t => by rw [ntm.subst_abs, ntm.subst_abs, Subst.subst_eq_reduce θ t]
+
 end Nominal

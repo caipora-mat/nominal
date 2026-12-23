@@ -311,4 +311,140 @@ lemma Subst.comp_singleton_eq_append {σ : Subst F X 𝔸} {x : X} {u : ntm F X 
       have hs : s.occursIn x = false := hx (Y, s) (by simp)
       rw [ntm.subst_singleton, ntm.applyOne_of_not_occursIn s x u hs]
 
+/-! ### Occurrence under lookup and substitution -/
+
+/-- A member of a list on which `occursIn z` is false itself has `occursIn z` false. -/
+lemma ntmList.not_occursIn_of_mem {z : X} {t : ntm F X 𝔸} {ts : List (ntm F X 𝔸)}
+    (ht : t ∈ ts) (h : ntmList.occursIn z ts = false) : t.occursIn z = false := by
+  induction ts with
+  | nil => simp at ht
+  | cons a as ih =>
+      simp only [ntmList.occursIn, Bool.or_eq_false_iff] at h
+      rcases List.mem_cons.mp ht with rfl | ht'
+      · exact h.1
+      · exact ih ht' h.2
+
+/-- A successful lookup exhibits the binding as a member of the substitution. -/
+lemma Subst.lookup_mem {σ : Subst F X 𝔸} {y : X} {s : ntm F X 𝔸}
+    (h : Subst.lookup σ y = some s) : (y, s) ∈ σ := by
+  induction σ with
+  | nil => simp [Subst.lookup] at h
+  | cons p σ' ih =>
+      obtain ⟨Y, t⟩ := p
+      simp only [Subst.lookup_cons] at h
+      split at h
+      · rename_i he; subst he; simp only [Option.some.injEq] at h; subst h; simp
+      · exact List.mem_cons_of_mem _ (ih h)
+
+
+mutual
+  lemma ntm.subst_fixed_of_occurs {σ : Subst F X 𝔸} {z : X} :
+      ∀ {v : ntm F X 𝔸}, v.subst σ = v → v.occursIn z = true →
+        (ntm.mvar (F := F) [] z).subst σ = ntm.mvar [] z
+    | .atm _, _, hocc => by simp [ntm.occursIn] at hocc
+    | .mvar π y, hfix, hocc => by
+        simp only [ntm.occursIn, beq_iff_eq] at hocc
+        subst hocc
+        rw [ntm.subst_mvar] at hfix
+        generalize hm : (ntm.mvar (F := F) [] z).subst σ = m at hfix ⊢
+        cases m with
+        | atm _ => simp [ntm.permute] at hfix
+        | fapp _ _ => simp [ntm.permute] at hfix
+        | abs _ _ => simp [ntm.permute] at hfix
+        | mvar ρ x =>
+            simp only [ntm.permute] at hfix
+            injection hfix with hlist hx
+            have hρ : ρ = [] := by
+              have hlen := congrArg List.length hlist
+              simp only [List.length_append] at hlen
+              have : ρ.length = 0 := by omega
+              exact List.length_eq_zero_iff.mp this
+            rw [hρ, hx]
+    | .fapp f ts, hfix, hocc => by
+        rw [ntm.subst_fapp] at hfix
+        injection hfix with _ hts
+        simp only [ntm.occursIn] at hocc
+        exact ntmList.subst_fixed_of_occurs hts hocc
+    | .abs a t', hfix, hocc => by
+        rw [ntm.subst_abs] at hfix
+        injection hfix with _ ht'
+        simp only [ntm.occursIn] at hocc
+        exact ntm.subst_fixed_of_occurs ht' hocc
+
+  lemma ntmList.subst_fixed_of_occurs {σ : Subst F X 𝔸} {z : X} :
+      ∀ {ts : List (ntm F X 𝔸)}, ts.map (·.subst σ) = ts →
+        ntmList.occursIn z ts = true →
+        (ntm.mvar (F := F) [] z).subst σ = ntm.mvar [] z
+    | [], _, hocc => by simp [ntmList.occursIn] at hocc
+    | t :: ts', hfix, hocc => by
+        rw [List.map_cons] at hfix
+        injection hfix with ht hts'
+        simp only [ntmList.occursIn, Bool.or_eq_true] at hocc
+        rcases hocc with hocc | hocc
+        · exact ntm.subst_fixed_of_occurs ht hocc
+        · exact ntmList.subst_fixed_of_occurs hts' hocc
+end
+
+mutual
+  lemma ntm.occursIn_applyOne_of_ne {Y : X} {s : ntm F X 𝔸} {z : X}
+      (hzY : z ≠ Y) (hs : s.occursIn z = false) :
+      ∀ {t : ntm F X 𝔸}, t.occursIn z = false → (t.applyOne Y s).occursIn z = false
+    | .atm _, _ => by simp [ntm.applyOne, ntm.occursIn]
+    | .mvar π w, ht => by
+        simp only [ntm.applyOne]
+        by_cases hw : w = Y
+        · subst hw; rw [if_pos rfl, ntm.occursIn_permute]; exact hs
+        · rw [if_neg hw]; exact ht
+    | .fapp f ts, ht => by
+        simp only [ntm.applyOne, ntm.occursIn] at ht ⊢
+        exact ntmList.occursIn_applyOne_of_ne hzY hs ht
+    | .abs a t', ht => by
+        simp only [ntm.applyOne, ntm.occursIn] at ht ⊢
+        exact ntm.occursIn_applyOne_of_ne hzY hs ht
+
+  lemma ntmList.occursIn_applyOne_of_ne {Y : X} {s : ntm F X 𝔸} {z : X}
+      (hzY : z ≠ Y) (hs : s.occursIn z = false) :
+      ∀ {ts : List (ntm F X 𝔸)}, ntmList.occursIn z ts = false →
+        ntmList.occursIn z (ts.map (·.applyOne Y s)) = false
+    | [], _ => rfl
+    | t :: ts', ht => by
+        simp only [List.map_cons, ntmList.occursIn, Bool.or_eq_false_iff] at ht ⊢
+        exact ⟨ntm.occursIn_applyOne_of_ne hzY hs ht.1,
+               ntmList.occursIn_applyOne_of_ne hzY hs ht.2⟩
+end
+
+mutual
+lemma ntm.occursIn_subst_of_avoid {w : X} {σ : Subst F X 𝔸}
+    (hσ : ∀ p ∈ σ, p.2.occursIn w = false) :
+    ∀ {v : ntm F X 𝔸}, v.occursIn w = false → (v.subst σ).occursIn w = false
+  | .atm _, _ => by simp [ntm.subst, ntm.occursIn]
+  | .mvar π y, hv => by
+      rw [ntm.subst_mvar]
+      rw [ntm.occursIn_permute]
+      rw [ntm.subst_mvar_nil]
+      cases hl : Subst.lookup σ y with
+      | none => simpa using hv
+      | some s =>
+          simp only [Option.getD_some]
+          exact hσ (y, s) (Subst.lookup_mem hl)
+  | .fapp f ts, hv => by
+      rw [ntm.subst_fapp]
+      simp only [ntm.occursIn] at hv ⊢
+      exact ntmList.occursIn_substList_of_avoid hσ hv
+  | .abs a t, hv => by
+      rw [ntm.subst_abs]
+      simp only [ntm.occursIn] at hv ⊢
+      exact ntm.occursIn_subst_of_avoid hσ hv
+
+lemma ntmList.occursIn_substList_of_avoid {w : X} {σ : Subst F X 𝔸}
+    (hσ : ∀ p ∈ σ, p.2.occursIn w = false) :
+    ∀ {ts : List (ntm F X 𝔸)}, ntmList.occursIn w ts = false →
+      ntmList.occursIn w (ts.map (·.subst σ)) = false
+  | [], _ => rfl
+  | t :: ts', hv => by
+      simp only [List.map_cons, ntmList.occursIn, Bool.or_eq_false_iff] at hv ⊢
+      exact ⟨ntm.occursIn_subst_of_avoid hσ hv.1,
+             ntmList.occursIn_substList_of_avoid hσ hv.2⟩
+end
+
 end Nominal
