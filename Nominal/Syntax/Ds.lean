@@ -286,4 +286,25 @@ lemma mem_dsList_iff_mem_ds (n : 𝔸) (π π' : LPerm 𝔸) :
              List.mem_append, decide_not, Bool.not_eq_true', decide_eq_false_iff_not]
   rw [LPerm.mem_atomsList_iff, LPerm.mem_atomsList_iff]
 
+/-! ### Where a permutation sends an atom -/
+
+lemma swapApply_mem (b c a : 𝔸) : swapApply (b, c) a ∈ ({a, b, c} : Finset 𝔸) := by
+  simp only [swapApply]
+  split_ifs <;> simp
+
+/-- A permutation sends an atom to itself or to one of its own atoms. -/
+lemma LPermApply_mem_insert_atoms (π : LPerm 𝔸) (a : 𝔸) :
+    LPermApply π a ∈ insert a (LPerm.atoms π) := by
+  induction π generalizing a with
+  | nil => simp [LPermApply_nil]
+  | cons s π ih =>
+    obtain ⟨b, c⟩ := s
+    rw [LPermApply_cons]
+    have h1 := ih (swapApply (b, c) a)
+    have h2 := swapApply_mem b c a
+    simp only [LPerm.atoms, Finset.mem_insert, Finset.mem_union, Finset.mem_singleton] at h1 h2 ⊢
+    rcases h1 with h1 | h1
+    · rw [h1]; tauto
+    · exact Or.inr (Or.inr h1)
+
 end Nominal

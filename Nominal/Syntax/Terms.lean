@@ -1,5 +1,6 @@
 import Nominal.Core
 import Nominal.Syntax.LPerm
+import Nominal.Syntax.Ds
 import Mathlib.Data.Finset.Basic
 import Mathlib.Data.Multiset.Basic
 
@@ -118,5 +119,71 @@ lemma ntm.permute_append (u : ntm F X 𝔸) (π₁ π₂ : LPerm 𝔸) :
   | .abs a t =>
     simp only [ntm.permute, LPermApply_append]
     rw [ntm.permute_append t π₁ π₂]
+
+/-! ### Atoms of a term -/
+
+mutual
+  /-- Atoms occurring in a term, including those of suspended swaps. -/
+  def ntm.atoms : ntm F X 𝔸 → Finset 𝔸
+    | .atm a     => {a}
+    | .mvar π _  => LPerm.atoms π
+    | .fapp _ ts => ntmList.atoms ts
+    | .abs a t   => insert a t.atoms
+
+  def ntmList.atoms : List (ntm F X 𝔸) → Finset 𝔸
+    | []      => ∅
+    | t :: ts => t.atoms ∪ ntmList.atoms ts
+end
+
+mutual
+  lemma ntm.atoms_permute_subset (π : LPerm 𝔸) :
+      ∀ t : ntm F X 𝔸, (t.permute π).atoms ⊆ t.atoms ∪ LPerm.atoms π
+    | .atm a => by
+        intro z hz
+        simp only [ntm.permute, ntm.atoms, Finset.mem_singleton] at hz
+        subst hz
+        have := LPermApply_mem_insert_atoms π a
+        simpa [ntm.atoms] using this
+    | .mvar σ x => by simp [ntm.permute, ntm.atoms, LPerm.atoms_append]
+    | .fapp f ts => by
+        simp only [ntm.permute, ntm.atoms]
+        exact ntmList.atoms_permute_subset π ts
+    | .abs a t => by
+        intro z hz
+        simp only [ntm.permute, ntm.atoms, Finset.mem_insert] at hz
+        rcases hz with rfl | hz
+        · have := LPermApply_mem_insert_atoms π a
+          simp only [Finset.mem_insert] at this
+          simp only [ntm.atoms, Finset.mem_union, Finset.mem_insert]
+          tauto
+        · have := ntm.atoms_permute_subset π t hz
+          simp only [ntm.atoms, Finset.mem_union, Finset.mem_insert] at this ⊢
+          tauto
+
+  lemma ntmList.atoms_permute_subset (π : LPerm 𝔸) :
+      ∀ ts : List (ntm F X 𝔸),
+        ntmList.atoms (ts.map (ntm.permute π)) ⊆ ntmList.atoms ts ∪ LPerm.atoms π
+    | [] => by simp [ntmList.atoms]
+    | t :: ts => by
+        intro z hz
+        simp only [List.map_cons, ntmList.atoms, Finset.mem_union] at hz
+        rcases hz with hz | hz
+        · have := ntm.atoms_permute_subset π t hz
+          simp only [ntmList.atoms, Finset.mem_union] at this ⊢
+          tauto
+        · have := ntmList.atoms_permute_subset π ts hz
+          simp only [ntmList.atoms, Finset.mem_union] at this ⊢
+          tauto
+end
+
+lemma ntmList.atoms_subset_of_mem {t : ntm F X 𝔸} {ts : List (ntm F X 𝔸)} (h : t ∈ ts) :
+    t.atoms ⊆ ntmList.atoms ts := by
+  induction ts with
+  | nil => cases h
+  | cons t' ts' ih =>
+    simp only [ntmList.atoms]
+    rcases List.mem_cons.mp h with rfl | h
+    · exact Finset.subset_union_left
+    · exact (ih h).trans Finset.subset_union_right
 
 end Nominal
