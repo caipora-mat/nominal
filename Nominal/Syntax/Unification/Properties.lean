@@ -636,25 +636,6 @@ lemma UnifProblem.applySubst_singleton_subst_eq (Pr : UnifProblem F X 𝔸)
     simp only [UnifProblem.applySubst_cons]
     rw [UnifConstraint.applySubst_singleton_subst_eq c x u τ h, ih]
 
-/-- π.reverse ++ π acts as identity on atoms, so permuting a term by it gives
-    an α-equivalent term. -/
-lemma ntm.alphaEquiv_permute_reverse_permute_self (Γ : Context 𝔸 X)
-    (t : ntm F X 𝔸) (π : LPerm 𝔸) :
-    (Γ ⊢ (t.permute π.reverse).permute π ≈α t) = true := by
-  have h1 : (t.permute π.reverse).permute π = t.permute (π.reverse ++ π) :=
-    ntm.permute_append t π.reverse π
-  rw [h1]
-  have h2 : t = t.permute [] := (ntm.permute_nil t).symm
-  rw (config := { occs := .pos [2] }) [h2]
-  apply ntm.alphaEquiv_of_perm_fresh
-  intro n hn
-  exfalso
-  simp only [ds, Finset.mem_filter] at hn
-  obtain ⟨_, hne⟩ := hn
-  apply hne
-  rw [LPermApply_append, LPermApply_reverse_right]
-  rfl
-
 /-- `Entails` distributes over the append of two unification problems. -/
 lemma UnifProblem.entails_applySubst_append {Γ : Context 𝔸 X} {τ : Subst F X 𝔸}
     {Pr Pr' : UnifProblem F X 𝔸} :
