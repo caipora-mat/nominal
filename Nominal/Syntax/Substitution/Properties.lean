@@ -289,25 +289,6 @@ lemma Subst.subst_eq_reduce (θ : Subst F X 𝔸) :
 
 /-! ### α-equivalence and substitution -/
 
-/-- π.reverse ++ π acts as identity on atoms, so permuting a term by it gives
-    an α-equivalent term. -/
-lemma ntm.alphaEquiv_permute_reverse_permute_self (Γ : Context 𝔸 X)
-    (t : ntm F X 𝔸) (π : LPerm 𝔸) :
-    (Γ ⊢ (t.permute π.reverse).permute π ≈α t) = true := by
-  have h1 : (t.permute π.reverse).permute π = t.permute (π.reverse ++ π) :=
-    ntm.permute_append t π.reverse π
-  rw [h1]
-  have h2 : t = t.permute [] := (ntm.permute_nil t).symm
-  rw (config := { occs := .pos [2] }) [h2]
-  apply alphaEquiv_invariance_mp
-  intro n hn
-  exfalso
-  simp only [ds, Finset.mem_filter] at hn
-  obtain ⟨_, hne⟩ := hn
-  apply hne
-  rw [LPermApply_append, LPermApply_reverse_right]
-  rfl
-
 mutual
   /-- If `u.subst θ ≈α (.mvar [] x).subst θ` in Δ, then for any term `t`,
       applying `[(x, u)]` before `θ` gives an α-equivalent result to `θ` alone. -/
@@ -376,13 +357,5 @@ mutual
         exact ⟨ntm.alphaEquiv_subst_pointwise Δ ρ₁ ρ₂ h t,
                ntm.alphaEquivList_subst_pointwise Δ ρ₁ ρ₂ h ts'⟩
 end
-
-/-- Applying `π` then `π.reverse` is α-equivalent to identity. -/
-lemma ntm.alphaEquiv_permute_permute_reverse_self (Γ : Context 𝔸 X)
-    (t : ntm F X 𝔸) (π : LPerm 𝔸) :
-    (Γ ⊢ (t.permute π).permute π.reverse ≈α t) = true := by
-  have := ntm.alphaEquiv_permute_reverse_permute_self Γ t π.reverse
-  rw [List.reverse_reverse] at this
-  exact this
 
 end Nominal
