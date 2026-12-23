@@ -13,7 +13,6 @@ variable {F X 𝔸 : Type*} [DecidableEq F] [DecidableEq X] [Name 𝔸]
     `(mvar [] x).subst τ = u_perm.subst τ`. -/
 lemma mvar_subst_eq_binding {σ τ : Subst F X 𝔸} {x : X} {u : ntm F X 𝔸}
     {σ_extra : Subst F X 𝔸}
-    (hσ : Subst.IsIdempotent σ)
     (hx_dom : x ∉ Subst.dom σ)
     (hu_fixed : u.subst σ = u)
     (hxu : u.occursIn x = false)
@@ -119,7 +118,7 @@ lemma Problem.entails_applySubst_of_toUnif {Γ : Context 𝔸 X} {τ : Subst F X
     entailed, and `π · x` and `u` become α-equivalent under `τ`. -/
 lemma instantiation_sound (rest : UnifProblem F X 𝔸) {σ τ σ_extra : Subst F X 𝔸}
     (Γ : Context 𝔸 X) (π : LPerm 𝔸) (x : X) (u : ntm F X 𝔸)
-    (hσ : Subst.IsIdempotent σ) (hx_dom : x ∉ Subst.dom σ)
+    (hx_dom : x ∉ Subst.dom σ)
     (hu : ∀ z ∈ u.metavars, z ∉ Subst.dom σ) (hxu : u.occursIn x = false)
     (hτ_act : ∀ t : ntm F X 𝔸,
       t.subst τ = (t.subst (σ.comp [(x, u.permute π.reverse)])).subst σ_extra)
@@ -135,7 +134,7 @@ lemma instantiation_sound (rest : UnifProblem F X 𝔸) {σ τ σ_extra : Subst 
   have hxu' : (u.permute π.reverse).occursIn x = false := by
     rw [ntm.occursIn_permute]; exact hxu
   have hresolve : (ntm.mvar (F := F) [] x).subst τ = (u.permute π.reverse).subst τ :=
-    mvar_subst_eq_binding hσ hx_dom hu_fixed hxu'
+    mvar_subst_eq_binding hx_dom hu_fixed hxu'
       (fun t => (hτ_act t).trans (by rw [ntm.subst_comp]))
   rw [UnifProblem.applySubst_singleton_subst_eq rest x _ τ hresolve] at hΓ
   refine ⟨hΓ, ?_⟩
@@ -151,7 +150,6 @@ lemma unifStep_next_sound
     (Pr' : UnifProblem F X 𝔸) (σ' : Subst F X 𝔸) (Γ : Context 𝔸 X)
     (τ : Subst F X 𝔸) (σ_extra : Subst F X 𝔸)
     (h : unifStep c rest σ = .next Pr' σ')
-    (hσ : Subst.IsIdempotent σ)
     (hdisj : Subst.DisjointPr σ (c :: rest))
     (hτ_act : ∀ t : ntm F X 𝔸, t.subst τ = (t.subst σ').subst σ_extra)
     (hΓ : Problem.Entails Γ (UnifProblem.toConstraint (UnifProblem.applySubst Pr' τ))) :
@@ -170,7 +168,7 @@ lemma unifStep_next_sound
                Problem.entails_cons]
     refine ⟨?_, hΓ⟩
     simp [UnifConstraint.applySubst, UnifConstraint.toConstraint,
-          Constraint.applySubst, Constraint.Entails, alphaEquiv]
+          Constraint.Entails, alphaEquiv]
   | mvarSame π π' x =>
     obtain ⟨hrest, hfresh⟩ := UnifProblem.entails_applySubst_append.mp hΓ
     simp only [UnifProblem.applySubst_cons, UnifProblem.toConstraint_cons,
@@ -193,14 +191,14 @@ lemma unifStep_next_sound
     simp only [Constraint.Entails] at this
     exact this
   | instL π x u hocc =>
-    obtain ⟨hrest, hα⟩ := instantiation_sound rest Γ π x u hσ
+    obtain ⟨hrest, hα⟩ := instantiation_sound rest Γ π x u
       (hmv x (by simp [UnifConstraint.metavars, ntm.metavars]))
       (fun z hz => hmv z (by simp [UnifConstraint.metavars, hz])) hocc hτ_act hΓ
     simp only [UnifProblem.applySubst_cons, UnifProblem.toConstraint_cons,
                Problem.entails_cons]
     exact ⟨hα, hrest⟩
   | instR π x u hocc =>
-    obtain ⟨hrest, hα⟩ := instantiation_sound rest Γ π x u hσ
+    obtain ⟨hrest, hα⟩ := instantiation_sound rest Γ π x u
       (hmv x (by simp [UnifConstraint.metavars, ntm.metavars]))
       (fun z hz => hmv z (by simp [UnifConstraint.metavars, hz])) hocc hτ_act hΓ
     simp only [UnifProblem.applySubst_cons, UnifProblem.toConstraint_cons,
@@ -226,8 +224,7 @@ lemma unifStep_next_sound
     obtain ⟨hst, hrest⟩ := hΓ
     refine ⟨?_, hrest⟩
     simp only [UnifConstraint.applySubst, UnifConstraint.toConstraint,
-               Constraint.Entails, ntm.subst_abs, alphaEquiv,
-               decide_eq_true_eq, if_pos rfl] at hst ⊢
+               Constraint.Entails, ntm.subst_abs, alphaEquiv] at hst ⊢
     exact hst
   | absDiff a b s t hab =>
     simp only [UnifProblem.applySubst_cons, UnifProblem.toConstraint_cons,
@@ -393,7 +390,7 @@ theorem unify_sound (Γ : Context 𝔸 X) :
     refine ⟨?_, hds⟩
     obtain ⟨σ_extra, hσ_ext⟩ := unify_subst_prefix Pr' σ_next ds ds' σ' h
     exact unifStep_next_sound c rest σ Pr' σ_next Γ σ' σ_extra
-      hnext hσ hdisj hσ_ext hpr'
+      hnext hdisj hσ_ext hpr'
 
 
 /-- `solve Pr = some (Γ, σ)` produces a context that entails `Pr` under σ. -/

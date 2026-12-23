@@ -15,7 +15,7 @@ mutual
 lemma ntm.subst_avoids_dom_of_solved (σ : Subst F X 𝔸) (hσ : σ.SolvedForm)
     (z : X) (hz : z ∈ σ.dom) :
     ∀ (t : ntm F X 𝔸), (t.subst σ).occursIn z = false
-  | .atm _ => by simp [ntm.subst, ntm.occursIn]
+  | .atm _ => by simp [ntm.occursIn]
   | .mvar π y => by
       rw [ntm.subst_mvar, ntm.occursIn_permute, ntm.subst_mvar_nil]
       cases hl : Subst.lookup σ y with
@@ -67,7 +67,7 @@ lemma ntm.subst_drop_dom {σ : Subst F X 𝔸} (θ : Subst F X 𝔸) :
     ∀ (u : ntm F X 𝔸),
       (∀ z ∈ σ.dom, z ∈ θ.dom → u.occursIn z = false) →
       u.subst (θ.filter (fun p => decide (p.1 ∉ σ.dom))) = u.subst θ
-  | .atm _, _ => by simp [ntm.subst]
+  | .atm _, _ => by simp
   | .mvar π y, hu => by
       have hbare : (ntm.mvar (F := F) [] y).subst (θ.filter (fun p => decide (p.1 ∉ σ.dom)))
           = (ntm.mvar (F := F) [] y).subst θ := by
@@ -229,7 +229,7 @@ lemma Subst.MovesDom.comp_singleton {σ : Subst F X 𝔸} {x : X} {u : ntm F X �
     rw [heq] at hstable
     exact hmove z hz hstable
   · rw [ntm.subst_mvar_nil_of_not_mem_dom hx]
-    simp only [ntm.applyOne, beq_self_eq_true, if_true, ntm.permute_nil]
+    simp only [ntm.applyOne, if_true, ntm.permute_nil]
     intro heq
     rw [heq] at hxu
     simp [ntm.occursIn] at hxu
@@ -257,7 +257,7 @@ lemma Subst.SolvedForm.comp_singleton {σ : Subst F X 𝔸} {x : X} {u : ntm F X
     · exact hmove.value_avoids_dom hu_fixed z hz
     · exact hxu
   intro p hp z hz
-  simp only [Subst.comp, List.mem_append, List.map, List.mem_map, List.mem_singleton] at hp
+  simp only [Subst.comp, List.mem_append, List.mem_map, List.mem_singleton] at hp
   rcases hp with ⟨q, hq, rfl⟩ | rfl
   · rw [ntm.subst_singleton]
     by_cases hzx : z = x

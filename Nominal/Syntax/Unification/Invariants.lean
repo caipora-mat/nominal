@@ -264,7 +264,7 @@ lemma UnifProblem.applySubst_singleton_metavars_subset (Pr : UnifProblem F X �
     UnifProblem.allMetavars (Pr.applySubst [(x, u)]) ⊆
       (UnifProblem.allMetavars Pr \ {x}) ∪ u.metavars := by
   induction Pr with
-  | nil => intro z hz; simp [UnifProblem.applySubst, UnifProblem.allMetavars] at hz
+  | nil => intro z hz; simp [UnifProblem.applySubst] at hz
   | cons c rest ih =>
     intro z hz
     simp only [UnifProblem.applySubst, List.map_cons,

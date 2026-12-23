@@ -216,8 +216,7 @@ mutual
 
     | ntm.mvar σ x =>
       simp [fresh, alphaEquiv, ntm.permute]
-      intro h
-      intro n hn
+      intro h n hn
       have hne : LPerm.apply π (LPerm.apply σ n) ≠ LPerm.apply π' (LPerm.apply σ n) := by
         simp only [ds, Finset.mem_filter, LPerm.apply_append] at hn
         exact hn.2
@@ -304,8 +303,7 @@ mutual
 
     | ntm.mvar σ x =>
       simp [fresh, alphaEquiv, ntm.permute]
-      intro h
-      intro a ha
+      intro h a ha
       have hne : LPerm.apply π a ≠ LPerm.apply π' a := by
         simp only [ds, Finset.mem_filter] at ha; exact ha.2
       apply h

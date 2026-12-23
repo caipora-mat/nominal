@@ -34,7 +34,7 @@ where
     | []      => 0
     | t :: ts => 1 + ntmSize t + ntmSizeList ts
 
-mutual 
+mutual
   lemma ntmSize_permute (t : ntm F X 𝔸) (π : LPerm 𝔸) :
       ntmSize (ntm.permute π t) = ntmSize t := by
     match t with

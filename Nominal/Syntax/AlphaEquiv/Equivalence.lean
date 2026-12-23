@@ -189,13 +189,13 @@ mutual
                     rcases hmem with rfl | rfl | rfl
                     · right; rfl
                     · exfalso; apply hne
-                      split_ifs <;> simp_all <;> tauto
+                      split_ifs <;> simp_all
                     · left; rfl
                   · rintro (rfl | rfl)
                     · refine ⟨Or.inr (Or.inr rfl), ?_⟩
-                      split_ifs <;> simp_all <;> tauto
+                      split_ifs <;> simp_all
                     · refine ⟨Or.inl rfl, ?_⟩
-                      split_ifs <;> simp_all <;> tauto
+                      split_ifs <;> simp_all
 
                 have hct1 : (Γ ⊢ c # t₁) = true := by
                   have hc₂ : (Γ ⊢ c # ntm.permute [(b, a)] t₁) = true :=

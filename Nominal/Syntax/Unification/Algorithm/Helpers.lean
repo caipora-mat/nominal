@@ -42,7 +42,7 @@ lemma UnifProblem.unifDepthMs_cons (c : UnifConstraint F X 𝔸) (Pr : UnifProbl
     UnifProblem.unifDepthMs (c :: Pr) =
       {(match c with | .fresh _ t => t.depth + 1 | .unif s t => max s.depth t.depth + 2)} +
       UnifProblem.unifDepthMs Pr := by
-  show ((List.map _ (c :: Pr) : List ℕ) : Multiset ℕ) = _
+  change ((List.map _ (c :: Pr) : List ℕ) : Multiset ℕ) = _
   rw [List.map_cons]
   rfl
 
@@ -146,7 +146,7 @@ mutual
       simp only [ntm.applyOne]
       split_ifs with hyx
       · simp [ntm.permute_metavars, hs]
-      · simp [ntm.metavars, hyx]
+      · simp [ntm.metavars]
         exact Ne.symm hyx
     | .fapp _ ts =>
       simp only [ntm.applyOne, ntm.metavars]

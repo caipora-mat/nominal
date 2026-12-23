@@ -131,7 +131,7 @@ lemma ntm.subst_mvar_nil_of_not_mem_dom {x : X} {σ : Subst F X 𝔸}
   intro z hz
   simp only [ntm.occursIn]
   by_contra hzx
-  simp only [ne_eq, Bool.not_eq_false, beq_iff_eq] at hzx
+  simp only [Bool.not_eq_false, beq_iff_eq] at hzx
   subst hzx
   exact h hz
 
@@ -417,7 +417,7 @@ mutual
 lemma ntm.occursIn_subst_of_avoid {w : X} {σ : Subst F X 𝔸}
     (hσ : ∀ p ∈ σ, p.2.occursIn w = false) :
     ∀ {v : ntm F X 𝔸}, v.occursIn w = false → (v.subst σ).occursIn w = false
-  | .atm _, _ => by simp [ntm.subst, ntm.occursIn]
+  | .atm _, _ => by simp [ntm.occursIn]
   | .mvar π y, hv => by
       rw [ntm.subst_mvar]
       rw [ntm.occursIn_permute]

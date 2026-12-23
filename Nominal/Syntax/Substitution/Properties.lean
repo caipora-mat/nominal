@@ -312,7 +312,7 @@ mutual
                    true_and, List.map_map]
         exact alphaEquivList_applyOne_subst Δ θ x u hu ts
     | .abs a t' => by
-        simp only [ntm.applyOne, ntm.subst_abs, alphaEquiv, if_pos rfl]
+        simp only [ntm.applyOne, ntm.subst_abs, alphaEquiv]
         exact alphaEquiv_applyOne_subst Δ θ x u hu t'
 
   lemma alphaEquivList_applyOne_subst (Δ : Context 𝔸 X) (θ : Subst F X 𝔸)

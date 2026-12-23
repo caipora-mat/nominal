@@ -80,7 +80,7 @@ mutual
           rw [LPerm.apply_not_mem_atoms π c' hmem.1, LPerm.apply_not_mem_atoms π' c' hmem.2]
       have hc'c : c' = c := by
         have h1 : LPerm.apply π' c' = a := by
-          show LPerm.apply π' (LPerm.apply π'.reverse a) = a
+          change LPerm.apply π' (LPerm.apply π'.reverse a) = a
           exact LPerm.apply_reverse_right π' a
         have h2 : LPerm.apply π c' = a := hnotds.trans h1
         have := congrArg (LPerm.apply π.reverse) h2

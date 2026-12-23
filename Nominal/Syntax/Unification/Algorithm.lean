@@ -218,7 +218,8 @@ def unify (Pr : UnifProblem F X 𝔸) (σ : Subst F X 𝔸) (deferred : List (�
   match Pr with
   | []        => some (deferred, σ)
   | c :: rest =>
-    match h : unifStep c rest σ with
+    -- `_h` is used only in `decreasing_by`, which the unused-variable linter does not see.
+    match _h : unifStep c rest σ with
     | .fail        => none
     | .ctx a x     => unify rest σ ((a, x) :: deferred)
     | .next Pr' σ' => unify Pr' σ' deferred
@@ -235,7 +236,7 @@ decreasing_by
         rw [UnifProblem.unifDepthMs_cons]
         exact ⟨UnifProblem.unifDepthMs rest, ∅, {max s.depth t.depth + 2},
                by simp, by simp, by rw [add_comm], by simp⟩
-  · exact unifStep_next_decreasing c rest σ Pr' σ' h
+  · exact unifStep_next_decreasing c rest σ Pr' σ' _h
 
 /-- The fold step of `finalizeDeferred`: collect primitive obligations into the context. -/
 def ctxStep (g : Context 𝔸 X) (c : Constraint F X 𝔸) : Context 𝔸 X :=

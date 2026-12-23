@@ -195,7 +195,7 @@ mutual
                    Constraint.Entails, List.reverse_nil, LPerm.apply_nil]
     | .fapp _ ts, h => by
         simp only [simplifyFresh] at h
-        show (freshList Γ a ts) ↔ Problem.Entails Γ Q
+        change (freshList Γ a ts) ↔ Problem.Entails Γ Q
         exact simplifyFreshList_sound Γ a ts h
     | .abs b t', h => by
         simp only [simplifyFresh] at h
@@ -255,7 +255,7 @@ mutual
         · intro hL c hc
           simp only [List.mem_map] at hc
           obtain ⟨n, hn, rfl⟩ := hc
-          show (Γ ⊢ n # ntm.mvar (F := F) [] x) = true
+          change (Γ ⊢ n # ntm.mvar (F := F) [] x) = true
           simp only [fresh, List.reverse_nil, LPerm.apply_nil, decide_eq_true_eq]
           simp only [alphaEquiv, decide_eq_true_eq, true_and] at hL
           exact hL n ((mem_dsList_iff_mem_ds n π π').mp hn)
@@ -266,7 +266,7 @@ mutual
               (dsList π π').map (fun n => Constraint.fresh n (ntm.mvar [] x)) :=
             List.mem_map.mpr ⟨n, (mem_dsList_iff_mem_ds n π π').mpr hn, rfl⟩
           have hE := hR _ hc
-          show (n, x) ∈ Γ
+          change (n, x) ∈ Γ
           simp only [Constraint.Entails, fresh, List.reverse_nil, LPerm.apply_nil,
                      decide_eq_true_eq] at hE
           exact hE
@@ -281,7 +281,7 @@ mutual
         split_ifs at h with hab
         · subst hab
           simp only [alphaEquiv]
-          show (alphaEquiv Γ l s' = true) ↔ Problem.Entails Γ Q
+          change (alphaEquiv Γ l s' = true) ↔ Problem.Entails Γ Q
           exact simplifyAlpha_sound Γ l s' h
         · cases h₁ : simplifyAlpha (l.permute [(b, a)]) s' with
           | none => rw [h₁] at h; cases h

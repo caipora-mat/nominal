@@ -183,7 +183,7 @@ lemma unifStep_next_le
                List.mem_append] at hc'
     rcases hc' with hc''_zip | hc''_rest
     · have hzip := alphaEquivList_imp_zip_entails ss ts hlen halist
-      simp only [UnifProblem.applySubst, UnifProblem.toConstraint, List.map_map,
+      simp only [List.map_map,
                  List.mem_map, Function.comp] at hc''_zip
       obtain ⟨p, hp_mem, rfl⟩ := hc''_zip
       obtain ⟨s_i, t_i⟩ := p
@@ -196,7 +196,7 @@ lemma unifStep_next_le
     intro c' hc'
     rcases List.mem_cons.mp hc' with rfl | hc''
     · simp only [UnifConstraint.applySubst, UnifConstraint.toConstraint,
-                 Constraint.Entails, ntm.subst_abs, alphaEquiv, if_pos rfl] at hc ⊢
+                 Constraint.Entails, ntm.subst_abs, alphaEquiv] at hc ⊢
       exact hc
     · exact hrest c' hc''
   | absDiff a b s t hab =>
@@ -232,16 +232,13 @@ lemma unifStep_ctx_le
   cases c with
   | unif s t =>
     exfalso
-    cases s <;> cases t <;> simp [unifStep, ntm.occursIn] at h <;>
-      first
-        | (split_ifs at h <;> cases h)
-        | cases h
+    cases s <;> cases t <;> simp [unifStep, ntm.occursIn] at h <;> split_ifs at h
   | fresh b t =>
     cases t with
     | atm _ =>
       exfalso
       simp [unifStep, simplifyFresh] at h
-      split_ifs at h <;> cases h
+      split_ifs at h
     | abs b' t' =>
       exfalso
       cases hsf : simplifyFresh b (ntm.abs (F := F) (X := X) b' t') with
@@ -300,7 +297,7 @@ mutual
         simp only [simplifyFresh] at h
         split_ifs at h with hab
         have ih := simplifyFresh_none_subst_not_fresh a t' h Γ θ
-        show (Γ ⊢ a # (ntm.abs b t').subst θ) = false
+        change (Γ ⊢ a # (ntm.abs b t').subst θ) = false
         rw [ntm.subst_abs]
         show fresh Γ a (ntm.abs b (t'.subst θ)) = false
         unfold fresh
