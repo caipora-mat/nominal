@@ -38,11 +38,11 @@ mutual
       exact h
     | .mvar π y => 
       simp only [fresh, decide_eq_true_eq] at h
-      have hkey := hctx ⟨LPermApply π.reverse a, y⟩ h
+      have hkey := hctx ⟨LPerm.apply π.reverse a, y⟩ h
       simp at hkey
       rw [ntm.subst_mvar]
-      conv_lhs => rw [show a = LPermApply π (LPermApply π.reverse a)
-                          from (LPermApply_reverse_right π a).symm]
+      conv_lhs => rw [show a = LPerm.apply π (LPerm.apply π.reverse a)
+                          from (LPerm.apply_reverse_right π a).symm]
       rw [← fresh_equivariance]
       exact hkey
     | .fapp f ts =>
@@ -401,13 +401,13 @@ mutual
       injection hs with hcs_eq
       subst hcs_eq
       rw [ntm.subst_mvar]
-      rw [show a = LPermApply π (LPermApply π.reverse a)
-            from (LPermApply_reverse_right π a).symm]
+      rw [show a = LPerm.apply π (LPerm.apply π.reverse a)
+            from (LPerm.apply_reverse_right π a).symm]
       rw [← fresh_equivariance]
-      have hmem : Constraint.fresh (LPermApply π.reverse a)
+      have hmem : Constraint.fresh (LPerm.apply π.reverse a)
           ((ntm.mvar (F := F) [] x).subst τ) ∈
           Problem.applySubst
-            [Constraint.fresh (LPermApply π.reverse a)
+            [Constraint.fresh (LPerm.apply π.reverse a)
               ((ntm.mvar (F := F) [] x : ntm F X 𝔸))] τ := by
         simp [Problem.applySubst, Constraint.applySubst]
       have := hcs _ hmem
@@ -484,9 +484,9 @@ mutual
         subst hc'
         simp only [Constraint.applySubst, Constraint.Entails]
         rw [ntm.subst_mvar] at hf
-        rw [fresh_equivariance Γ (LPermApply π.reverse a)
+        rw [fresh_equivariance Γ (LPerm.apply π.reverse a)
               ((ntm.mvar (F := F) [] x).subst τ) π,
-            LPermApply_reverse_right]
+            LPerm.apply_reverse_right]
         exact hf
     | .abs b t', cs, hs, hf => by
         simp only [simplifyFresh] at hs

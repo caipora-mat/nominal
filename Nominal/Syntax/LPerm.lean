@@ -14,39 +14,39 @@ section
 
 variable {𝔸 : Type*} [Name 𝔸]
 
-def swapApply : Swap 𝔸 → 𝔸 → 𝔸
+def Swap.apply : Swap 𝔸 → 𝔸 → 𝔸
   | (a, b), c => if c = a then b
                    else if c = b then a
                      else c
 
-def LPermApply : LPerm 𝔸 -> 𝔸 -> 𝔸
+def LPerm.apply : LPerm 𝔸 -> 𝔸 -> 𝔸
   | [], c => c
-  | s :: sl, c => LPermApply sl (swapApply s c)
+  | s :: sl, c => LPerm.apply sl (Swap.apply s c)
 
 
 /- lemmas -/
 
 /-- Swapping (a, b) is the same as swapping (b, a). -/
-lemma swapApply_symm (a b : 𝔸) : swapApply (a, b) = swapApply (b, a) := by
+lemma Swap.apply_symm (a b : 𝔸) : Swap.apply (a, b) = Swap.apply (b, a) := by
   ext c
   by_cases h₁ : c = a
   · subst h₁
-    simp [swapApply, eq_comm]
+    simp [Swap.apply, eq_comm]
   · by_cases h₂ : c = b
     · subst h₂
-      simp [swapApply, h₁]
-    · simp [swapApply, h₁, h₂]
+      simp [Swap.apply, h₁]
+    · simp [Swap.apply, h₁, h₂]
 
 /-- Applying a singleton list permutation reduces to a single swap. -/
 @[simp]
-lemma LPermApply_singleton (s : Swap 𝔸) : LPermApply [s] = swapApply s := by
+lemma LPerm.apply_singleton (s : Swap 𝔸) : LPerm.apply [s] = Swap.apply s := by
   ext a
-  simp [LPermApply]
+  simp [LPerm.apply]
 
 /-- Applying a swap twice yields the original value (swaps are involutions). -/
 @[simp]
-lemma swapApply_involutive (s : Swap 𝔸) (a : 𝔸) : swapApply s (swapApply s a) = a := by
-  simp [swapApply]
+lemma Swap.apply_involutive (s : Swap 𝔸) (a : 𝔸) : Swap.apply s (Swap.apply s a) = a := by
+  simp [Swap.apply]
   rcases s with ⟨x, y⟩
   by_cases h₁ : a = x
   · subst h₁
@@ -58,123 +58,123 @@ lemma swapApply_involutive (s : Swap 𝔸) (a : 𝔸) : swapApply s (swapApply s
 
 /-- Swapping a name with itself is the identity. -/
 @[simp]
-lemma swapApply_self (a c : 𝔸) : swapApply (a, a) c = c := by
-   by_cases h : c = a <;> simp [swapApply, h]
+lemma Swap.apply_self (a c : 𝔸) : Swap.apply (a, a) c = c := by
+   by_cases h : c = a <;> simp [Swap.apply, h]
 
 /-- Applying swap (a, b) to a yields b. -/
 @[simp]
-lemma swapApply_left (a b : 𝔸) : swapApply (a, b) a = b := by
-  simp [swapApply]
+lemma Swap.apply_left (a b : 𝔸) : Swap.apply (a, b) a = b := by
+  simp [Swap.apply]
 
 /-- Applying swap (a, b) to b yields a. -/
 @[simp]
-lemma swapApply_right (a b : 𝔸) : swapApply (a, b) b = a := by
-  simp [swapApply]
+lemma Swap.apply_right (a b : 𝔸) : Swap.apply (a, b) b = a := by
+  simp [Swap.apply]
 
 /-- A swap leaves names other than a and b unchanged. -/
-lemma swapApply_other (a b c : 𝔸) (ha : c ≠ a) (hb : c ≠ b) : swapApply (a, b) c = c := by
-  simp only [swapApply]
+lemma Swap.apply_other (a b c : 𝔸) (ha : c ≠ a) (hb : c ≠ b) : Swap.apply (a, b) c = c := by
+  simp only [Swap.apply]
   split
   · exfalso
     trivial
   · trivial
 
 /-- Swap application is injective (follows from involutivity). -/
-lemma swapApply_injective (s : Swap 𝔸) : Function.Injective (swapApply s) := by
+lemma Swap.apply_injective (s : Swap 𝔸) : Function.Injective (Swap.apply s) := by
   intro a1 a2 h
-  have h' := congrArg (swapApply s) h
-  simp [swapApply_involutive] at h'
+  have h' := congrArg (Swap.apply s) h
+  simp [Swap.apply_involutive] at h'
   trivial
   
 /-- Swap application is surjective (the swap itself provides preimages). -/
-lemma swapApply_surjective (s : Swap 𝔸) : Function.Surjective (swapApply s) := by
+lemma Swap.apply_surjective (s : Swap 𝔸) : Function.Surjective (Swap.apply s) := by
   intro y
-  use (swapApply s y)
-  rw [swapApply_involutive]
+  use (Swap.apply s y)
+  rw [Swap.apply_involutive]
 
 /-- Applying the empty permutation is the identity. -/
 @[simp]
-lemma LPermApply_nil (c : 𝔸) : LPermApply [] c = c := by
-  simp [LPermApply]
+lemma LPerm.apply_nil (c : 𝔸) : LPerm.apply [] c = c := by
+  simp [LPerm.apply]
 
 /-- Applying a cons permutation unfolds to applying the head swap then the tail. -/
 @[simp]
-lemma LPermApply_cons (s : Swap 𝔸) (p : LPerm 𝔸) (a : 𝔸) :
-    LPermApply (s :: p) a = LPermApply p (swapApply s a) := by
-  simp [LPermApply]
+lemma LPerm.apply_cons (s : Swap 𝔸) (p : LPerm 𝔸) (a : 𝔸) :
+    LPerm.apply (s :: p) a = LPerm.apply p (Swap.apply s a) := by
+  simp [LPerm.apply]
 
 /-- Applying concatenated permutations is the composition of their applications. -/
-lemma LPermApply_append (p q : LPerm 𝔸) (a : 𝔸) :
-    LPermApply (p ++ q) a = LPermApply q (LPermApply p a) := by
+lemma LPerm.apply_append (p q : LPerm 𝔸) (a : 𝔸) :
+    LPerm.apply (p ++ q) a = LPerm.apply q (LPerm.apply p a) := by
   induction p generalizing a with
   | nil => simp
   | cons x xs ih =>
     rw [List.cons_append]
-    rw [LPermApply_cons]
+    rw [LPerm.apply_cons]
     rw [ih]
-    rw [LPermApply_cons]
+    rw [LPerm.apply_cons]
 
 /-- Left inverse: reverse · p = id -/
-lemma LPermApply_reverse_left (p : LPerm 𝔸) (a : 𝔸) :
-    LPermApply (List.reverse p) (LPermApply p a) = a := by
+lemma LPerm.apply_reverse_left (p : LPerm 𝔸) (a : 𝔸) :
+    LPerm.apply (List.reverse p) (LPerm.apply p a) = a := by
   induction p generalizing a with
   | nil => simp
   | cons x xs ih =>
-    rw [LPermApply_cons]
-    simp [List.reverse_cons, LPermApply_append, ih]
+    rw [LPerm.apply_cons]
+    simp [List.reverse_cons, LPerm.apply_append, ih]
 
 /-- Right inverse: p · reverse = id -/
-lemma LPermApply_reverse_right (p : LPerm 𝔸) (a : 𝔸) :
-    LPermApply p (LPermApply (List.reverse p) a) = a := by
-  have h := LPermApply_reverse_left (List.reverse p) a
+lemma LPerm.apply_reverse_right (p : LPerm 𝔸) (a : 𝔸) :
+    LPerm.apply p (LPerm.apply (List.reverse p) a) = a := by
+  have h := LPerm.apply_reverse_left (List.reverse p) a
   simp only [List.reverse_reverse] at h
   exact h
 
 /-- List permutation application is injective (follows from reverse being its inverse). -/
-lemma LPermApply_injective (p : LPerm 𝔸) : Function.Injective (LPermApply p) := by
+lemma LPerm.apply_injective (p : LPerm 𝔸) : Function.Injective (LPerm.apply p) := by
   intro a1 a2 h
-  have h' := congrArg (LPermApply p.reverse) h
-  simp [LPermApply_reverse_left] at h'
+  have h' := congrArg (LPerm.apply p.reverse) h
+  simp [LPerm.apply_reverse_left] at h'
   trivial
 
 /-- List permutation application is surjective (the reverse provides preimages). -/
-lemma LPermApply_surjective (p : LPerm 𝔸) : Function.Surjective (LPermApply p) := by
+lemma LPerm.apply_surjective (p : LPerm 𝔸) : Function.Surjective (LPerm.apply p) := by
   intro y
-  use (LPermApply p.reverse y)
-  have := LPermApply_reverse_left (p := p.reverse) (a := y)
+  use (LPerm.apply p.reverse y)
+  have := LPerm.apply_reverse_left (p := p.reverse) (a := y)
   simpa [List.reverse_reverse]
 
-lemma LPermApply_eq_self_iff_eq_reverse_apply (a : 𝔸) (π : LPerm 𝔸) :
-    LPermApply π a = a ↔ a = LPermApply (List.reverse π) a := by
+lemma LPerm.apply_eq_self_iff_eq_reverse_apply (a : 𝔸) (π : LPerm 𝔸) :
+    LPerm.apply π a = a ↔ a = LPerm.apply (List.reverse π) a := by
   constructor
   · intro h
-    have h := congrArg (LPermApply π.reverse) h
-    simp [LPermApply_reverse_left] at h
+    have h := congrArg (LPerm.apply π.reverse) h
+    simp [LPerm.apply_reverse_left] at h
     trivial
   · intro h
-    have h := congrArg (LPermApply π) h
-    simp [LPermApply_reverse_right] at h
+    have h := congrArg (LPerm.apply π) h
+    simp [LPerm.apply_reverse_right] at h
     trivial
 
 /-- Swap-conjugation: applying `π` after a swap `(b, a)` is the same as applying the swap of
     the permuted atoms `(π b, π a)` after `π`. -/
-lemma LPermApply_swap_conjugate (π : LPerm 𝔸) (a b c : 𝔸) :
-    LPermApply π (swapApply (b, a) c) =
-      swapApply (LPermApply π b, LPermApply π a) (LPermApply π c) := by
+lemma LPerm.apply_swap_conjugate (π : LPerm 𝔸) (a b c : 𝔸) :
+    LPerm.apply π (Swap.apply (b, a) c) =
+      Swap.apply (LPerm.apply π b, LPerm.apply π a) (LPerm.apply π c) := by
   by_cases hcb : c = b
   · subst hcb
-    rw [swapApply_left, swapApply_left]
+    rw [Swap.apply_left, Swap.apply_left]
   · by_cases hca : c = a
     · subst hca
-      rw [swapApply_right, swapApply_right]
-    · have hπcb : LPermApply π c ≠ LPermApply π b := by
+      rw [Swap.apply_right, Swap.apply_right]
+    · have hπcb : LPerm.apply π c ≠ LPerm.apply π b := by
         intro heq
-        exact hcb (LPermApply_injective π heq)
-      have hπca : LPermApply π c ≠ LPermApply π a := by
+        exact hcb (LPerm.apply_injective π heq)
+      have hπca : LPerm.apply π c ≠ LPerm.apply π a := by
         intro heq
-        exact hca (LPermApply_injective π heq)
-      rw [swapApply_other _ _ _ hcb hca,
-          swapApply_other _ _ _ hπcb hπca]
+        exact hca (LPerm.apply_injective π heq)
+      rw [Swap.apply_other _ _ _ hcb hca,
+          Swap.apply_other _ _ _ hπcb hπca]
 
 end
 
@@ -189,7 +189,7 @@ def LPerm.atoms [Name 𝔸] : LPerm 𝔸 → Finset 𝔸
 /-- Difference set: {n | π·n ≠ π'·n} -/
 def ds [Name 𝔸] (π π' : LPerm 𝔸) : Finset 𝔸 :=
   (LPerm.atoms π ∪ LPerm.atoms π').filter fun n =>
-    LPermApply π n ≠ LPermApply π' n
+    LPerm.apply π n ≠ LPerm.apply π' n
 
 lemma ds_comm (π π' : LPerm 𝔸) : ds π π' = ds π' π := by
     ext n
@@ -218,18 +218,18 @@ lemma LPerm.atoms_reverse (π : LPerm 𝔸) :
     simp [LPerm.atoms]
 
 /-- A permutation fixes any atom not in its atom set. -/
-lemma LPermApply_not_mem_atoms (π : LPerm 𝔸) (a : 𝔸) (h : a ∉ LPerm.atoms π) :
-    LPermApply π a = a := by
+lemma LPerm.apply_not_mem_atoms (π : LPerm 𝔸) (a : 𝔸) (h : a ∉ LPerm.atoms π) :
+    LPerm.apply π a = a := by
   induction π with
-  | nil => simp [LPermApply]
+  | nil => simp [LPerm.apply]
   | cons s ps ih =>
     rcases s with ⟨x, y⟩
     simp only [LPerm.atoms, Finset.mem_union] at h
     push_neg at h
     simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at h
-    rw [LPermApply_cons]
+    rw [LPerm.apply_cons]
     rcases h with ⟨⟨hax, hay⟩, h⟩
-    rw [swapApply_other]
+    rw [Swap.apply_other]
     · exact ih h
     · exact hax
     · exact hay
@@ -238,7 +238,7 @@ lemma ds_perm_swap (σ σ' π : LPerm 𝔸) :
     ds (σ ++ π) σ' = ds σ (σ' ++ π.reverse) := by
   ext n
   simp only [ds, Finset.mem_filter, Finset.mem_union, ne_eq,
-             LPerm.atoms_append, LPerm.atoms_reverse, LPermApply_append]
+             LPerm.atoms_append, LPerm.atoms_reverse, LPerm.apply_append]
   constructor
   · rintro ⟨hmem, hne⟩
     refine ⟨?_, fun heq => hne ?_⟩
@@ -246,21 +246,21 @@ lemma ds_perm_swap (σ σ' π : LPerm 𝔸) :
       · exact Or.inl h
       · exact Or.inr (Or.inr h)
       · exact Or.inr (Or.inl h)
-    · rw [heq, LPermApply_reverse_right]
+    · rw [heq, LPerm.apply_reverse_right]
   · rintro ⟨hmem, hne⟩
     refine ⟨?_, fun heq => hne ?_⟩
     · rcases hmem with h | h | h
       · exact Or.inl (Or.inl h)
       · exact Or.inr h
       · exact Or.inl (Or.inr h)
-    · rw [← heq, LPermApply_reverse_left]
+    · rw [← heq, LPerm.apply_reverse_left]
 
 lemma ds_trans (π₁ π₂ π₃ : LPerm 𝔸) :
     ∀ n, n ∈ ds π₁ π₃ → n ∈ ds π₁ π₂ ∨ n ∈ ds π₂ π₃ := by
   intro n hn
   simp only [ds, Finset.mem_filter, Finset.mem_union, ne_eq] at hn ⊢
   obtain ⟨hmem, hne⟩ := hn
-  by_cases hc : LPermApply π₁ n = LPermApply π₂ n
+  by_cases hc : LPerm.apply π₁ n = LPerm.apply π₂ n
   · right
     refine ⟨?_, fun heq => hne (hc.trans heq)⟩
     by_cases h2 : n ∈ π₂.atoms
@@ -268,7 +268,7 @@ lemma ds_trans (π₁ π₂ π₃ : LPerm 𝔸) :
     · right
       by_contra h3
       apply hne
-      rw [hc, LPermApply_not_mem_atoms π₂ n h2, LPermApply_not_mem_atoms π₃ n h3]
+      rw [hc, LPerm.apply_not_mem_atoms π₂ n h2, LPerm.apply_not_mem_atoms π₃ n h3]
   · left
     refine ⟨?_, hc⟩
     by_cases h1 : n ∈ π₁.atoms
@@ -276,47 +276,47 @@ lemma ds_trans (π₁ π₂ π₃ : LPerm 𝔸) :
     · right
       by_contra h2
       apply hc
-      rw [LPermApply_not_mem_atoms π₁ n h1, LPermApply_not_mem_atoms π₂ n h2]
+      rw [LPerm.apply_not_mem_atoms π₁ n h1, LPerm.apply_not_mem_atoms π₂ n h2]
 
 lemma ds_append (σ σ' π : LPerm 𝔸) :
     ds σ σ' = ds (σ ++ π) (σ' ++ π) := by
   ext n
   simp only [ds, Finset.mem_filter, Finset.mem_union, LPerm.atoms_append,
-             LPermApply_append, ne_eq]
+             LPerm.apply_append, ne_eq]
   constructor
   · rintro ⟨hmem, hne⟩
-    refine ⟨?_, fun h => hne (LPermApply_injective π h)⟩
+    refine ⟨?_, fun h => hne (LPerm.apply_injective π h)⟩
     rcases hmem with (h | h)
     · exact Or.inl (Or.inl h)
     · exact Or.inr (Or.inl h)
   · rintro ⟨hmem, hne⟩
-    replace hne : LPermApply σ n ≠ LPermApply σ' n := fun h => hne (by rw [h])
+    replace hne : LPerm.apply σ n ≠ LPerm.apply σ' n := fun h => hne (by rw [h])
     rcases hmem with (h | h) | h
     · exact ⟨Or.inl h, hne⟩
     · refine ⟨?_, hne⟩
       by_contra hnot
       push_neg at hnot
       apply hne
-      rw [LPermApply_not_mem_atoms σ n hnot.1, LPermApply_not_mem_atoms σ' n hnot.2]
+      rw [LPerm.apply_not_mem_atoms σ n hnot.1, LPerm.apply_not_mem_atoms σ' n hnot.2]
     · rcases h with h | h
       · exact ⟨Or.inr h, hne⟩
       · refine ⟨?_, hne⟩
         by_contra hnot
         push_neg at hnot
         apply hne
-        rw [LPermApply_not_mem_atoms σ n hnot.1,
-            LPermApply_not_mem_atoms σ' n hnot.2]
+        rw [LPerm.apply_not_mem_atoms σ n hnot.1,
+            LPerm.apply_not_mem_atoms σ' n hnot.2]
 
 /-- Swap-conjugation at the LPerm level: `[(b,a)] ++ π` and `π ++ [(π b, π a)]` apply
     identically to every atom, so their difference set is empty. -/
 lemma ds_swap_conjugate (π : LPerm 𝔸) (a b : 𝔸) :
-    ds ([(b, a)] ++ π) (π ++ [(LPermApply π b, LPermApply π a)]) = ∅ := by
-  have hpw : ∀ n, LPermApply ([(b, a)] ++ π) n
-      = LPermApply (π ++ [(LPermApply π b, LPermApply π a)]) n := by
+    ds ([(b, a)] ++ π) (π ++ [(LPerm.apply π b, LPerm.apply π a)]) = ∅ := by
+  have hpw : ∀ n, LPerm.apply ([(b, a)] ++ π) n
+      = LPerm.apply (π ++ [(LPerm.apply π b, LPerm.apply π a)]) n := by
     intro n
-    rw [LPermApply_append, LPermApply_append]
-    simp only [LPermApply_cons, LPermApply_nil]
-    exact LPermApply_swap_conjugate π a b n
+    rw [LPerm.apply_append, LPerm.apply_append]
+    simp only [LPerm.apply_cons, LPerm.apply_nil]
+    exact LPerm.apply_swap_conjugate π a b n
   ext n
   simp only [ds, Finset.mem_filter, Finset.mem_union, ne_eq, Finset.notMem_empty, iff_false,
              not_and, not_not]
@@ -324,8 +324,8 @@ lemma ds_swap_conjugate (π : LPerm 𝔸) (a b : 𝔸) :
   exact hpw n
 
 /-- Key consequence of `ds π π' = ∅`: the two permutations act identically on every atom. -/
-lemma LPermApply_eq_of_ds_empty (π π' : LPerm 𝔸) (h : ds π π' = ∅) (a : 𝔸) :
-    LPermApply π a = LPermApply π' a := by
+lemma LPerm.apply_eq_of_ds_empty (π π' : LPerm 𝔸) (h : ds π π' = ∅) (a : 𝔸) :
+    LPerm.apply π a = LPerm.apply π' a := by
   by_contra hne
   have : a ∈ ds π π' := by
     simp only [ds, Finset.mem_filter, Finset.mem_union, ne_eq]
@@ -333,25 +333,25 @@ lemma LPermApply_eq_of_ds_empty (π π' : LPerm 𝔸) (h : ds π π' = ∅) (a :
     by_contra hnot
     push_neg at hnot
     apply hne
-    rw [LPermApply_not_mem_atoms π a hnot.1, LPermApply_not_mem_atoms π' a hnot.2]
+    rw [LPerm.apply_not_mem_atoms π a hnot.1, LPerm.apply_not_mem_atoms π' a hnot.2]
   rw [h] at this
   simp only [Finset.notMem_empty] at this
 
-lemma LPermApply_reverse_eq_of_ds_empty (π π' : LPerm 𝔸) (h : ds π π' = ∅) (a : 𝔸) :
-    LPermApply π.reverse a = LPermApply π'.reverse a := by
-  have h1 := LPermApply_eq_of_ds_empty π π' h (LPermApply π.reverse a)
-  rw [LPermApply_reverse_right] at h1
-  have h2 := congrArg (LPermApply π'.reverse) h1
-  rw [LPermApply_reverse_left] at h2
+lemma LPerm.apply_reverse_eq_of_ds_empty (π π' : LPerm 𝔸) (h : ds π π' = ∅) (a : 𝔸) :
+    LPerm.apply π.reverse a = LPerm.apply π'.reverse a := by
+  have h1 := LPerm.apply_eq_of_ds_empty π π' h (LPerm.apply π.reverse a)
+  rw [LPerm.apply_reverse_right] at h1
+  have h2 := congrArg (LPerm.apply π'.reverse) h1
+  rw [LPerm.apply_reverse_left] at h2
   exact h2.symm
 
 lemma ds_append_eq_of_ds_empty (σ τ π π' : LPerm 𝔸) (h : ds π π' = ∅) :
     ds (σ ++ π) τ = ds (σ ++ π') τ := by
   ext n
   simp only [ds, Finset.mem_filter, Finset.mem_union, ne_eq,
-             LPerm.atoms_append, LPermApply_append]
-  have hpw : LPermApply π (LPermApply σ n) = LPermApply π' (LPermApply σ n) :=
-    LPermApply_eq_of_ds_empty π π' h _
+             LPerm.atoms_append, LPerm.apply_append]
+  have hpw : LPerm.apply π (LPerm.apply σ n) = LPerm.apply π' (LPerm.apply σ n) :=
+    LPerm.apply_eq_of_ds_empty π π' h _
   rw [hpw]
   refine and_congr_left fun hne => ?_
   constructor
@@ -364,9 +364,9 @@ lemma ds_append_eq_of_ds_empty (σ τ π π' : LPerm 𝔸) (h : ds π π' = ∅)
         · by_cases hτ' : n ∈ τ.atoms
           · exact Or.inr hτ'
           · exfalso; apply hne
-            rw [LPermApply_not_mem_atoms σ n hσ',
-                LPermApply_not_mem_atoms π' n hπ',
-                LPermApply_not_mem_atoms τ n hτ']
+            rw [LPerm.apply_not_mem_atoms σ n hσ',
+                LPerm.apply_not_mem_atoms π' n hπ',
+                LPerm.apply_not_mem_atoms τ n hτ']
     · exact Or.inr hτ
   · rintro ((hσ | hπ') | hτ)
     · exact Or.inl (Or.inl hσ)
@@ -377,24 +377,24 @@ lemma ds_append_eq_of_ds_empty (σ τ π π' : LPerm 𝔸) (h : ds π π' = ∅)
         · by_cases hτ' : n ∈ τ.atoms
           · exact Or.inr hτ'
           · exfalso; apply hne
-            rw [LPermApply_not_mem_atoms σ n hσ',
-                LPermApply_not_mem_atoms π n hπ,
-                LPermApply_not_mem_atoms τ n hτ'] at *
+            rw [LPerm.apply_not_mem_atoms σ n hσ',
+                LPerm.apply_not_mem_atoms π n hπ,
+                LPerm.apply_not_mem_atoms τ n hτ'] at *
             exact hpw.symm
     · exact Or.inr hτ
 
 lemma ds_reverse_nil (π : LPerm 𝔸) : ds (π ++ π.reverse) [] = ∅ := by
   simp [ds]
   intro n hn
-  simp [LPermApply_append, LPermApply_reverse_left]
+  simp [LPerm.apply_append, LPerm.apply_reverse_left]
 
 lemma ds_swap_symm (a b : 𝔸) : ds [(a,b)] [(b,a)] = ∅ := by
   simp [ds]
   intro n hn
-  simp [swapApply_symm]
+  simp [Swap.apply_symm]
 
-lemma LPermApply_eq_iff_not_mem_ds (a : 𝔸) (π π' : LPerm 𝔸) :
-    LPermApply π a = LPermApply π' a ↔ a ∉ ds π π' := by
+lemma LPerm.apply_eq_iff_not_mem_ds (a : 𝔸) (π π' : LPerm 𝔸) :
+    LPerm.apply π a = LPerm.apply π' a ↔ a ∉ ds π π' := by
   constructor
   · intro h
     simp [ds]
@@ -405,36 +405,36 @@ lemma LPermApply_eq_iff_not_mem_ds (a : 𝔸) (π π' : LPerm 𝔸) :
     by_cases ha : a ∈ π.atoms ∨ a ∈ π'.atoms
     · exact h ha                                                                                                                                    
     · push_neg at ha
-      rw [LPermApply_not_mem_atoms _ _ ha.1, LPermApply_not_mem_atoms _ _ ha.2]
+      rw [LPerm.apply_not_mem_atoms _ _ ha.1, LPerm.apply_not_mem_atoms _ _ ha.2]
 
 lemma ds_append_swap_sub (π π' : LPerm 𝔸) (b : 𝔸) (a : 𝔸) (hab : a ≠ b) :
-    a ∈ ds (π ++ [(LPermApply π' b, LPermApply π b)]) π' → a ∈ ds π π' := by
+    a ∈ ds (π ++ [(LPerm.apply π' b, LPerm.apply π b)]) π' → a ∈ ds π π' := by
   simp only [ds, LPerm.atoms_append, Finset.union_assoc, Finset.mem_filter, Finset.mem_union, and_imp]
   intro h h'
   constructor
-  · have hmem : a ∈ (π ++ [(LPermApply π' b, LPermApply π b)]).atoms ∨ a ∈ π'.atoms := by
+  · have hmem : a ∈ (π ++ [(LPerm.apply π' b, LPerm.apply π b)]).atoms ∨ a ∈ π'.atoms := by
       by_contra hnot
       push_neg at hnot
-      exact h' (by rw [LPermApply_not_mem_atoms _ _ hnot.1, LPermApply_not_mem_atoms _ _ hnot.2])
+      exact h' (by rw [LPerm.apply_not_mem_atoms _ _ hnot.1, LPerm.apply_not_mem_atoms _ _ hnot.2])
     by_contra hnot
     push_neg at hnot
     apply h'
-    rw [LPermApply_append, LPermApply_not_mem_atoms _ _ hnot.1, LPermApply_not_mem_atoms _ _ hnot.2]
-    simp only [LPermApply_cons, LPermApply_nil]
-    rw [swapApply_other]
+    rw [LPerm.apply_append, LPerm.apply_not_mem_atoms _ _ hnot.1, LPerm.apply_not_mem_atoms _ _ hnot.2]
+    simp only [LPerm.apply_cons, LPerm.apply_nil]
+    rw [Swap.apply_other]
     · intro heq; exact hab (by
-        rw [← LPermApply_reverse_left π' b, ← heq,
-            LPermApply_not_mem_atoms _ _ (LPerm.atoms_reverse π' ▸ hnot.2)])
+        rw [← LPerm.apply_reverse_left π' b, ← heq,
+            LPerm.apply_not_mem_atoms _ _ (LPerm.atoms_reverse π' ▸ hnot.2)])
     · intro heq; exact hab (by
-        rw [← LPermApply_reverse_left π b, ← heq,
-            LPermApply_not_mem_atoms _ _ (LPerm.atoms_reverse π ▸ hnot.1)]) 
+        rw [← LPerm.apply_reverse_left π b, ← heq,
+            LPerm.apply_not_mem_atoms _ _ (LPerm.atoms_reverse π ▸ hnot.1)]) 
   · intro heq
     apply h'
-    rw [LPermApply_append, heq]
-    simp only [LPermApply_cons, LPermApply_nil]
-    rw [swapApply_other]
-    · intro h; exact hab (LPermApply_injective π' h) 
-    · intro h; exact hab (LPermApply_injective π (h.symm ▸ heq))
+    rw [LPerm.apply_append, heq]
+    simp only [LPerm.apply_cons, LPerm.apply_nil]
+    rw [Swap.apply_other]
+    · intro h; exact hab (LPerm.apply_injective π' h) 
+    · intro h; exact hab (LPerm.apply_injective π (h.symm ▸ heq))
 
 /-- Computable list of atoms in a permutation. -/
 def LPerm.atomsList : LPerm 𝔸 → List 𝔸
@@ -444,7 +444,7 @@ def LPerm.atomsList : LPerm 𝔸 → List 𝔸
 /-- Computable difference list (may contain duplicates). -/
 def dsList (π π' : LPerm 𝔸) : List 𝔸 :=
   (LPerm.atomsList π ++ LPerm.atomsList π').filter fun n =>
-    LPermApply π n ≠ LPermApply π' n
+    LPerm.apply π n ≠ LPerm.apply π' n
 
 lemma LPerm.mem_atomsList_iff (n : 𝔸) (π : LPerm 𝔸) :
     n ∈ LPerm.atomsList π ↔ n ∈ LPerm.atoms π := by
@@ -462,20 +462,20 @@ lemma mem_dsList_iff_mem_ds (n : 𝔸) (π π' : LPerm 𝔸) :
 
 /-! ### Where a permutation sends an atom -/
 
-lemma swapApply_mem (b c a : 𝔸) : swapApply (b, c) a ∈ ({a, b, c} : Finset 𝔸) := by
-  simp only [swapApply]
+lemma Swap.apply_mem (b c a : 𝔸) : Swap.apply (b, c) a ∈ ({a, b, c} : Finset 𝔸) := by
+  simp only [Swap.apply]
   split_ifs <;> simp
 
 /-- A permutation sends an atom to itself or to one of its own atoms. -/
-lemma LPermApply_mem_insert_atoms (π : LPerm 𝔸) (a : 𝔸) :
-    LPermApply π a ∈ insert a (LPerm.atoms π) := by
+lemma LPerm.apply_mem_insert_atoms (π : LPerm 𝔸) (a : 𝔸) :
+    LPerm.apply π a ∈ insert a (LPerm.atoms π) := by
   induction π generalizing a with
-  | nil => simp [LPermApply_nil]
+  | nil => simp [LPerm.apply_nil]
   | cons s π ih =>
     obtain ⟨b, c⟩ := s
-    rw [LPermApply_cons]
-    have h1 := ih (swapApply (b, c) a)
-    have h2 := swapApply_mem b c a
+    rw [LPerm.apply_cons]
+    have h1 := ih (Swap.apply (b, c) a)
+    have h2 := Swap.apply_mem b c a
     simp only [LPerm.atoms, Finset.mem_insert, Finset.mem_union, Finset.mem_singleton] at h1 h2 ⊢
     rcases h1 with h1 | h1
     · rw [h1]; tauto

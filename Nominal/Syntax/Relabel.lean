@@ -62,25 +62,25 @@ lemma LPerm.rename_mul (ρ ρ' : Equiv.Perm 𝔸) (π : LPerm 𝔸) :
   simp [LPerm.rename, Function.comp_def]
 
 /-- A renamed swap acts on renamed atoms as the conjugate of the original swap. -/
-lemma swapApply_rename (ρ : Equiv.Perm 𝔸) (a b c : 𝔸) :
-    swapApply (ρ a, ρ b) (ρ c) = ρ (swapApply (a, b) c) := by
-  simp only [swapApply, EmbeddingLike.apply_eq_iff_eq]
+lemma Swap.apply_rename (ρ : Equiv.Perm 𝔸) (a b c : 𝔸) :
+    Swap.apply (ρ a, ρ b) (ρ c) = ρ (Swap.apply (a, b) c) := by
+  simp only [Swap.apply, EmbeddingLike.apply_eq_iff_eq]
   split_ifs <;> rfl
 
-lemma LPermApply_rename (ρ : Equiv.Perm 𝔸) (π : LPerm 𝔸) (c : 𝔸) :
-    LPermApply (LPerm.rename ρ π) (ρ c) = ρ (LPermApply π c) := by
+lemma LPerm.apply_rename (ρ : Equiv.Perm 𝔸) (π : LPerm 𝔸) (c : 𝔸) :
+    LPerm.apply (LPerm.rename ρ π) (ρ c) = ρ (LPerm.apply π c) := by
   induction π generalizing c with
   | nil => rfl
   | cons s π ih =>
     obtain ⟨a, b⟩ := s
-    simp only [LPerm.rename_cons, LPermApply_cons, swapApply_rename, ih]
+    simp only [LPerm.rename_cons, LPerm.apply_cons, Swap.apply_rename, ih]
 
 /-- The renamed permutation is the conjugate of the original one, so the renaming of a
     suspension is `(γ · X)ρ ≡ (ρ γ ρ⁻¹) · X`. -/
-lemma LPermApply_rename_eq_conj (ρ : Equiv.Perm 𝔸) (π : LPerm 𝔸) :
-    LPermApply (LPerm.rename ρ π) = ρ ∘ LPermApply π ∘ ρ.symm := by
+lemma LPerm.apply_rename_eq_conj (ρ : Equiv.Perm 𝔸) (π : LPerm 𝔸) :
+    LPerm.apply (LPerm.rename ρ π) = ρ ∘ LPerm.apply π ∘ ρ.symm := by
   funext d
-  simpa using LPermApply_rename ρ π (ρ.symm d)
+  simpa using LPerm.apply_rename ρ π (ρ.symm d)
 
 omit [Name 𝔸] in
 lemma LPerm.atomsList_rename (ρ : Equiv.Perm 𝔸) (π : LPerm 𝔸) :
@@ -97,7 +97,7 @@ lemma dsList_rename (ρ : Equiv.Perm 𝔸) (π π' : LPerm 𝔸) :
   congr 1
   apply List.filter_congr
   intro n _
-  simp [LPermApply_rename]
+  simp [LPerm.apply_rename]
 
 lemma LPerm.atoms_rename (ρ : Equiv.Perm 𝔸) (π : LPerm 𝔸) :
     LPerm.atoms (LPerm.rename ρ π) = (LPerm.atoms π).map ρ.toEmbedding := by
@@ -113,7 +113,7 @@ lemma ds_rename (ρ : Equiv.Perm 𝔸) (π π' : LPerm 𝔸) :
   congr 1
   apply Finset.filter_congr
   intro n _
-  simp [LPermApply_rename]
+  simp [LPerm.apply_rename]
 
 /-! ### Terms -/
 
@@ -178,12 +178,12 @@ lemma ntm.relabel_permute (ρ : Equiv.Perm 𝔸) (τ : Equiv.Perm X) (π : LPerm
     (t : ntm F X 𝔸) :
     (t.permute π).relabel ρ τ = (t.relabel ρ τ).permute (LPerm.rename ρ π) := by
   match t with
-  | .atm a => simp [ntm.permute, LPermApply_rename]
+  | .atm a => simp [ntm.permute, LPerm.apply_rename]
   | .mvar σ x => simp [ntm.permute]
   | .fapp f ts =>
     simp only [ntm.permute, ntm.relabel_fapp, List.map_map, ntm.fapp.injEq, true_and]
     exact List.map_congr_left fun t _ => ntm.relabel_permute ρ τ π t
-  | .abs a t => simp [ntm.permute, LPermApply_rename, ntm.relabel_permute ρ τ π t]
+  | .abs a t => simp [ntm.permute, LPerm.apply_rename, ntm.relabel_permute ρ τ π t]
 termination_by ntmSize t
 decreasing_by
   · exact ntmSize_lt_of_mem _ _ ‹_›
@@ -217,7 +217,7 @@ mutual
     match t with
     | .atm b => simp [fresh]
     | .mvar π x =>
-      simp only [ntm.relabel_mvar, fresh, LPerm.rename_reverse, LPermApply_rename,
+      simp only [ntm.relabel_mvar, fresh, LPerm.rename_reverse, LPerm.apply_rename,
         Context.mem_relabel]
     | .fapp f ts =>
       simp only [ntm.relabel_fapp, fresh]
@@ -363,7 +363,7 @@ mutual
       · rfl
       · exact simplifyFresh_relabel ρ τ a t
     | .mvar π x =>
-      simp [simplifyFresh, Problem.relabel, Constraint.relabel, LPermApply_rename]
+      simp [simplifyFresh, Problem.relabel, Constraint.relabel, LPerm.apply_rename]
     | .fapp f ts =>
       simp only [ntm.relabel_fapp, simplifyFresh]
       exact simplifyFreshList_relabel ρ τ a ts

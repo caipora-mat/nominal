@@ -21,7 +21,7 @@ inductive Fresh (Γ : Context 𝔸 X) (a : 𝔸) : ntm F X 𝔸 → Prop
   | atom {b : 𝔸} : a ≠ b → Fresh Γ a (.atm b)
   /-- (#var) -/
   | var {π : LPerm 𝔸} {x : X} :
-      (LPermApply π.reverse a, x) ∈ Γ → Fresh Γ a (.mvar π x)
+      (LPerm.apply π.reverse a, x) ∈ Γ → Fresh Γ a (.mvar π x)
   /-- (#abs1) -/
   | abs1 {t : ntm F X 𝔸} : Fresh Γ a (.abs a t)
   /-- (#abs2) -/

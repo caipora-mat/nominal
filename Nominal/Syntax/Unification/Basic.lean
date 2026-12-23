@@ -171,7 +171,7 @@ def UnifProblem.IsPrincipalSolution (Pr : UnifProblem F X 𝔸)
 /-- Object-level action on a constraint: `π · (a #? t) = π·a #? π·t` and
     `π · (s ≈? t) = π·s ≈? π·t`. -/
 def UnifConstraint.permute (π : LPerm 𝔸) : UnifConstraint F X 𝔸 → UnifConstraint F X 𝔸
-  | .fresh a t => .fresh (LPermApply π a) (t.permute π)
+  | .fresh a t => .fresh (LPerm.apply π a) (t.permute π)
   | .unif s t  => .unif (s.permute π) (t.permute π)
 
 def UnifProblem.permute (π : LPerm 𝔸) (Pr : UnifProblem F X 𝔸) : UnifProblem F X 𝔸 :=

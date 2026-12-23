@@ -18,10 +18,10 @@ variable {F X 𝔸 : Type*} [DecidableEq F] [DecidableEq X] [Name 𝔸]
 
 /-- Permutation action on nominal terms: applies `π` to all atoms in the term. -/
 def ntm.permute (π : LPerm 𝔸) : ntm F X 𝔸 → ntm F X 𝔸
-    | ntm.atm a       => ntm.atm (LPermApply π a)
+    | ntm.atm a       => ntm.atm (LPerm.apply π a)
     | ntm.mvar σ x    => ntm.mvar (σ ++ π) x
     | ntm.fapp f ts   => ntm.fapp f (ts.map (ntm.permute π))
-    | ntm.abs a t     => ntm.abs (LPermApply π a) (ntm.permute π t)
+    | ntm.abs a t     => ntm.abs (LPerm.apply π a) (ntm.permute π t)
 
 /-- Size of a nominal term, used as a termination measure. -/
 def ntmSize : ntm F X 𝔸 → ℕ
@@ -96,7 +96,7 @@ lemma ntm.permute_nil (t : ntm F X 𝔸) : ntm.permute [] t = t := by
     intro t ht
     exact ntm.permute_nil t
   | .abs a t =>
-    simp only [permute, LPermApply_nil, abs.injEq, true_and]
+    simp only [permute, LPerm.apply_nil, abs.injEq, true_and]
     exact ntm.permute_nil t
 termination_by ntmSize t
 decreasing_by
@@ -107,7 +107,7 @@ decreasing_by
 lemma ntm.permute_append (u : ntm F X 𝔸) (π₁ π₂ : LPerm 𝔸) :
     ntm.permute π₂ (ntm.permute π₁ u) = ntm.permute (π₁ ++ π₂) u := by
   match u with
-  | .atm a => simp [ntm.permute, LPermApply_append]
+  | .atm a => simp [ntm.permute, LPerm.apply_append]
   | .mvar σ x => simp [ntm.permute, List.append_assoc]
   | .fapp f ts =>
     simp only [ntm.permute, List.map_map]
@@ -116,7 +116,7 @@ lemma ntm.permute_append (u : ntm F X 𝔸) (π₁ π₂ : LPerm 𝔸) :
     intro t ht
     exact ntm.permute_append t π₁ π₂
   | .abs a t =>
-    simp only [ntm.permute, LPermApply_append]
+    simp only [ntm.permute, LPerm.apply_append]
     rw [ntm.permute_append t π₁ π₂]
 
 /-! ### Atoms of a term -/
@@ -141,7 +141,7 @@ mutual
         intro z hz
         simp only [ntm.permute, ntm.atoms, Finset.mem_singleton] at hz
         subst hz
-        have := LPermApply_mem_insert_atoms π a
+        have := LPerm.apply_mem_insert_atoms π a
         simpa [ntm.atoms] using this
     | .mvar σ x => by simp [ntm.permute, ntm.atoms, LPerm.atoms_append]
     | .fapp f ts => by
@@ -151,7 +151,7 @@ mutual
         intro z hz
         simp only [ntm.permute, ntm.atoms, Finset.mem_insert] at hz
         rcases hz with rfl | hz
-        · have := LPermApply_mem_insert_atoms π a
+        · have := LPerm.apply_mem_insert_atoms π a
           simp only [Finset.mem_insert] at this
           simp only [ntm.atoms, Finset.mem_union, Finset.mem_insert]
           tauto

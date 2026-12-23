@@ -23,7 +23,7 @@ def unifStep (c : UnifConstraint F X 𝔸) (rest : UnifProblem F X 𝔸) (σ : S
     StepResult F X 𝔸 :=
   match c with
   | .fresh b (.mvar π x) =>
-      .ctx (LPermApply π.reverse b) x
+      .ctx (LPerm.apply π.reverse b) x
   | .fresh a t =>
       match simplifyFresh a t with
       | none    => .fail

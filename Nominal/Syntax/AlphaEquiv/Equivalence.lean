@@ -183,7 +183,7 @@ mutual
               · have hds : ds [(c,a)] ([(b,a)] ++ [(c,b)]) = {b, c} := by
                   simp [ds, LPerm.atoms]
                   ext n
-                  simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton, swapApply]
+                  simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton, Swap.apply]
                   constructor
                   · rintro ⟨hmem, hne⟩
                     rcases hmem with rfl | rfl | rfl
@@ -201,9 +201,9 @@ mutual
                   have hc₂ : (Γ ⊢ c # ntm.permute [(b, a)] t₁) = true :=
                     fresh_of_alphaEquiv Γ c t₂ _ h₂fresh
                     (alphaEquiv_symm Γ _ _ ‹_›)
-                  rw [show c = swapApply (b,a) c from
-                    (swapApply_other b a c (Ne.symm hbc) (Ne.symm hac)).symm] at hc₂
-                  rw [<- LPermApply_singleton, <- fresh_equivariance] at hc₂
+                  rw [show c = Swap.apply (b,a) c from
+                    (Swap.apply_other b a c (Ne.symm hbc) (Ne.symm hac)).symm] at hc₂
+                  rw [<- LPerm.apply_singleton, <- fresh_equivariance] at hc₂
                   exact hc₂
 
                 have hinv : (Γ ⊢ ntm.permute [(c, a)] t₁ ≈α
@@ -220,8 +220,8 @@ mutual
                 exact alphaEquiv_trans Γ _ _ _ (alphaEquiv_trans Γ _ _ _ hinv h₁α) h₂α
 
               · have hc₂ : (Γ ⊢ c # ntm.permute [(b,a)] t₁) = true := fresh_of_alphaEquiv Γ c t₂ (ntm.permute [(b, a)] t₁) h₂fresh (alphaEquiv_symm Γ (ntm.permute [(b, a)] t₁) t₂ h₁α)
-                rw [show c = swapApply (b,a) c from (swapApply_other b a c (Ne.symm hbc) (Ne.symm hac)).symm] at hc₂
-                rw [<- LPermApply_singleton, <- fresh_equivariance Γ c t₁ [(b, a)]] at hc₂
+                rw [show c = Swap.apply (b,a) c from (Swap.apply_other b a c (Ne.symm hbc) (Ne.symm hac)).symm] at hc₂
+                rw [<- LPerm.apply_singleton, <- fresh_equivariance Γ c t₁ [(b, a)]] at hc₂
                 exact hc₂
       | ntm.mvar _ _ | ntm.fapp _ _ | ntm.atm _ => simp [alphaEquiv] at h₂
 

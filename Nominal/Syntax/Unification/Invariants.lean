@@ -441,7 +441,7 @@ lemma unifStep_next_idempotent_and_disjoint
 /-- Inversion of `.ctx`: only `.fresh _ (.mvar _ _)` produces it. -/
 lemma unifStep_ctx_inv (c : UnifConstraint F X 𝔸) (rest : UnifProblem F X 𝔸)
     (σ : Subst F X 𝔸) (a : 𝔸) (x : X) (h : unifStep c rest σ = .ctx a x) :
-    ∃ (b : 𝔸) (π : LPerm 𝔸), c = .fresh b (.mvar π x) ∧ a = LPermApply π.reverse b := by
+    ∃ (b : 𝔸) (π : LPerm 𝔸), c = .fresh b (.mvar π x) ∧ a = LPerm.apply π.reverse b := by
   cases c with
   | fresh b t =>
     cases t with

@@ -266,7 +266,7 @@ lemma unifStep_ctx_le
         rw [heq] at h; cases h
     | mvar π x' =>
       have heq : unifStep (UnifConstraint.fresh (X := X) b (ntm.mvar π x')) rest σ
-          = .ctx (LPermApply π.reverse b) x' := by simp [unifStep]
+          = .ctx (LPerm.apply π.reverse b) x' := by simp [unifStep]
       rw [heq] at h
       injection h with ha hx
       subst ha; subst hx
@@ -277,9 +277,9 @@ lemma unifStep_ctx_le
         simpa [UnifConstraint.applySubst, UnifConstraint.toConstraint,
                Constraint.Entails] using hcent
       rw [ntm.subst_mvar] at hcfresh
-      rw [fresh_equivariance Δ (LPermApply π.reverse b)
+      rw [fresh_equivariance Δ (LPerm.apply π.reverse b)
             ((ntm.mvar (F := F) [] x').subst θ) π,
-          LPermApply_reverse_right]
+          LPerm.apply_reverse_right]
       exact hcfresh
 
 /-! ### Failure means no solution -/

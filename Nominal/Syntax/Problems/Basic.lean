@@ -30,7 +30,7 @@ mutual
   def simplifyFresh (a : 𝔸) : ntm F X 𝔸 → Option (Problem F X 𝔸)
     | .atm b     => if a = b then none else some []
     | .abs b t   => if a = b then some [] else simplifyFresh a t
-    | .mvar π x  => some [.fresh (LPermApply π.reverse a) (.mvar [] x)]
+    | .mvar π x  => some [.fresh (LPerm.apply π.reverse a) (.mvar [] x)]
     | .fapp _ ts => simplifyFreshList a ts
 
   def simplifyFreshList (a : 𝔸) : List (ntm F X 𝔸) → Option (Problem F X 𝔸)

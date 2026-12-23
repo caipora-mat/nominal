@@ -282,7 +282,7 @@ lemma foldl_ctxStep_entails (Γ : Context 𝔸 X) (cs : List (Constraint F X �
     Problem.Entails (cs.foldl ctxStep Γ) cs := by
   intro c hc
   obtain ⟨a', x', rfl⟩ := Constraint.reduced_destr (hred c hc)
-  simp only [Constraint.Entails, fresh, List.reverse_nil, LPermApply_nil,
+  simp only [Constraint.Entails, fresh, List.reverse_nil, LPerm.apply_nil,
              decide_eq_true_eq]
   clear hred
   induction cs generalizing Γ with
@@ -374,11 +374,11 @@ theorem unify_sound (Γ : Context 𝔸 X) :
     · simp only [UnifProblem.applySubst_cons, UnifProblem.toConstraint_cons,
                  Problem.entails_cons]
       refine ⟨?_, hpr⟩
-      have ha := hds_all (LPermApply π.reverse b, x) List.mem_cons_self
+      have ha := hds_all (LPerm.apply π.reverse b, x) List.mem_cons_self
       simp only [Constraint.Entails, UnifConstraint.applySubst, UnifConstraint.toConstraint]
       rw [ntm.subst_mvar]
-      rw [show b = LPermApply π (LPermApply π.reverse b)
-            from (LPermApply_reverse_right π b).symm]
+      rw [show b = LPerm.apply π (LPerm.apply π.reverse b)
+            from (LPerm.apply_reverse_right π b).symm]
       rw [← fresh_equivariance]
       exact ha
     · intro p hp

@@ -192,7 +192,7 @@ mutual
         simp only [simplifyFresh] at h
         injection h with heq; subst heq
         simp only [fresh, Problem.Entails, List.mem_singleton, forall_eq,
-                   Constraint.Entails, List.reverse_nil, LPermApply_nil]
+                   Constraint.Entails, List.reverse_nil, LPerm.apply_nil]
     | .fapp _ ts, h => by
         simp only [simplifyFresh] at h
         show (freshList Γ a ts) ↔ Problem.Entails Γ Q
@@ -256,7 +256,7 @@ mutual
           simp only [List.mem_map] at hc
           obtain ⟨n, hn, rfl⟩ := hc
           show (Γ ⊢ n # ntm.mvar (F := F) [] x) = true
-          simp only [fresh, List.reverse_nil, LPermApply_nil, decide_eq_true_eq]
+          simp only [fresh, List.reverse_nil, LPerm.apply_nil, decide_eq_true_eq]
           simp only [alphaEquiv, decide_eq_true_eq, true_and] at hL
           exact hL n ((mem_dsList_iff_mem_ds n π π').mp hn)
         · intro hR
@@ -267,7 +267,7 @@ mutual
             List.mem_map.mpr ⟨n, (mem_dsList_iff_mem_ds n π π').mpr hn, rfl⟩
           have hE := hR _ hc
           show (n, x) ∈ Γ
-          simp only [Constraint.Entails, fresh, List.reverse_nil, LPermApply_nil,
+          simp only [Constraint.Entails, fresh, List.reverse_nil, LPerm.apply_nil,
                      decide_eq_true_eq] at hE
           exact hE
     | .fapp f ls, .fapp g ss, h => by

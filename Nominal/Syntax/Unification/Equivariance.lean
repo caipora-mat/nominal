@@ -105,7 +105,7 @@ theorem unifStep_relabel (ρ : Equiv.Perm 𝔸) (τ : Equiv.Perm X) (c : UnifCon
   | fresh a t =>
     by_cases ht : ∃ π x, t = .mvar π x
     · obtain ⟨π, x, rfl⟩ := ht
-      simp [unifStep, UnifConstraint.relabel, StepResult.relabel, LPermApply_rename]
+      simp [unifStep, UnifConstraint.relabel, StepResult.relabel, LPerm.apply_rename]
     · push_neg at ht
       have ht' : ∀ π x, t.relabel ρ τ ≠ .mvar π x := by
         intro π x h
