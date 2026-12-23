@@ -269,18 +269,6 @@ lemma Problem.entails_subst (Γ Γ' : Context 𝔸 X) (σ : Subst F X 𝔸) (P :
         simp [Constraint.Entails, Constraint.applySubst] at hc' ⊢
         exact ntm.alphaEquiv_subst Γ Γ' σ s t hctx hc'
 
-/-- `x ∉ dom σ ↔ σ.lookup x = none`. -/
-lemma Subst.lookup_eq_none_iff_not_mem_dom (σ : Subst F X 𝔸) (x : X) :
-    Subst.lookup σ x = none ↔ x ∉ Subst.dom σ := by
-  induction σ with
-  | nil => simp [Subst.lookup]
-  | cons p σ' ih =>
-      obtain ⟨Y, s⟩ := p
-      simp only [Subst.lookup_cons, Subst.dom_cons, Finset.mem_insert, not_or]
-      by_cases hxY : x = Y
-      · subst hxY; simp
-      · rw [if_neg hxY, ih]; simp only [hxY, not_false_iff, true_and]
-
 @[simp] lemma Subst.dom_normalize (σ : Subst F X 𝔸) :
     (σ.normalize).dom = σ.dom := by
   simp only [Subst.normalize, Subst.dom, List.map_map]

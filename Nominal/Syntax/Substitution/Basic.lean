@@ -200,4 +200,16 @@ def Subst.lookupSim (σ : Subst F X 𝔸) (x : X) : ntm F X 𝔸 :=
 def Subst.normalize (σ : Subst F X 𝔸) : Subst F X 𝔸 :=
   σ.map (fun p => (p.1, (ntm.mvar (F := F) [] p.1).subst σ))
 
+/-- `x ∉ dom σ ↔ σ.lookup x = none`. -/
+lemma Subst.lookup_eq_none_iff_not_mem_dom (σ : Subst F X 𝔸) (x : X) :
+    Subst.lookup σ x = none ↔ x ∉ Subst.dom σ := by
+  induction σ with
+  | nil => simp [Subst.lookup]
+  | cons p σ' ih =>
+      obtain ⟨Y, s⟩ := p
+      simp only [Subst.lookup_cons, Subst.dom_cons, Finset.mem_insert, not_or]
+      by_cases hxY : x = Y
+      · subst hxY; simp
+      · rw [if_neg hxY, ih]; simp only [hxY, not_false_iff, true_and]
+
 end Nominal
