@@ -53,7 +53,7 @@ mutual
 end
 
 mutual
-  lemma freshPreserves_alphaEquiv (Γ : Context 𝔸 X) (a : 𝔸) (s t : ntm F X 𝔸)
+  lemma fresh_of_alphaEquiv (Γ : Context 𝔸 X) (a : 𝔸) (s t : ntm F X 𝔸)
     (hf : fresh Γ a s = true) (ha : alphaEquiv Γ s t = true) : fresh Γ a t = true := by
 
   match s, t with
@@ -92,7 +92,7 @@ mutual
     simp only [fresh, alphaEquiv, Bool.decide_and, Bool.decide_eq_true, Bool.and_eq_true,
       decide_eq_true_eq] at *
     rcases ha with ⟨hfg, ha⟩
-    exact freshListPreserves_alphaEquiv Γ a ss ts hf ha
+    exact freshList_of_alphaEquivList Γ a ss ts hf ha
 
   | ntm.abs b s', ntm.abs c t' =>
     by_cases hbc : b = c
@@ -101,7 +101,7 @@ mutual
         alphaEquiv, ↓reduceIte] at *
       rcases hf with h | h
       · left; exact h
-      · right; exact freshPreserves_alphaEquiv Γ a s' t' h ha
+      · right; exact fresh_of_alphaEquiv Γ a s' t' h ha
     · simp only [fresh, Bool.decide_or, Bool.decide_eq_true, Bool.or_eq_true,
       decide_eq_true_eq] at hf ⊢
       simp only [alphaEquiv, hbc, ↓reduceIte, Bool.decide_and, Bool.decide_eq_true,
@@ -122,7 +122,7 @@ mutual
             have heq := fresh_equivariance Γ a s' [(c, b)]
             simp only [LPermApply_cons, swapApply_other c b a hac hab, LPermApply_nil] at heq
             rw [← heq]; exact hfs
-        exact freshPreserves_alphaEquiv Γ a (ntm.permute [(c, b)] s') t' hkey haα
+        exact fresh_of_alphaEquiv Γ a (ntm.permute [(c, b)] s') t' hkey haα
 
   | ntm.atm _, ntm.mvar _ _
   | ntm.atm _, ntm.fapp _ _
@@ -138,7 +138,7 @@ mutual
   | ntm.abs _ _, ntm.fapp _ _ =>
     simp [alphaEquiv] at ha
 
-  lemma freshListPreserves_alphaEquiv (Γ : Context 𝔸 X) (a : 𝔸) (ss ts : List (ntm F X 𝔸))
+  lemma freshList_of_alphaEquivList (Γ : Context 𝔸 X) (a : 𝔸) (ss ts : List (ntm F X 𝔸))
     (hf : freshList Γ a ss = true) (ha : alphaEquivList Γ ss ts = true) :
       freshList Γ a ts = true := by
     match ss, ts with
@@ -154,8 +154,8 @@ mutual
         alphaEquivList] at *
       obtain ⟨hfs, hfss⟩ := hf
       obtain ⟨hat, hats⟩ := ha
-      exact ⟨freshPreserves_alphaEquiv Γ a s t hfs hat,
-             freshListPreserves_alphaEquiv Γ a ss' ts' hfss hats⟩
+      exact ⟨fresh_of_alphaEquiv Γ a s t hfs hat,
+             freshList_of_alphaEquivList Γ a ss' ts' hfss hats⟩
 end
 
 mutual

@@ -149,7 +149,7 @@ mutual
       simp only [alphaEquiv, Bool.false_eq_true, false_iff]
       intro h; cases h
   termination_by ntmSize s
-  decreasing_by all_goals simp [ntmSize, ntmPermSize]
+  decreasing_by all_goals simp [ntmSize, ntmSize_permute]
 
   theorem alphaEquivList_iff_AlphaEqList (Γ : Context 𝔸 X) (ss ts : List (ntm F X 𝔸)) :
       alphaEquivList Γ ss ts = true ↔ AlphaEqList Γ ss ts := by

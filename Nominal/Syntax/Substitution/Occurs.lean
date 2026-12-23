@@ -497,7 +497,7 @@ mutual
         simp only [ntm.occursIn, beq_iff_eq] at h
         subst h
         conv_rhs => rw [ntm.subst_mvar]
-        rw [ntmPermSize]
+        rw [ntmSize_permute]
     | .fapp _ ts =>
         simp only [ntm.occursIn] at h
         simp only [ntm.subst_fapp, ntmSize]

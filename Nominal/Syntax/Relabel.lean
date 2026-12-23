@@ -260,7 +260,7 @@ mutual
     | .abs _ _, .atm _ | .abs _ _, .mvar _ _ | .abs _ _, .fapp _ _ => simp [alphaEquiv]
   termination_by ntmSize s
   decreasing_by
-    all_goals simp [ntmSize, ntmPermSize]
+    all_goals simp [ntmSize, ntmSize_permute]
 
   theorem alphaEquivList_relabel (ρ : Equiv.Perm 𝔸) (τ : Equiv.Perm X) (Γ : Context 𝔸 X)
       (ss ts : List (ntm F X 𝔸)) :

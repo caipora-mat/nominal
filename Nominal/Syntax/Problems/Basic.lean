@@ -92,7 +92,7 @@ def Problem.Entails (Γ : Context 𝔸 X) (P : Problem F X 𝔸) : Prop :=
 lemma Problem.Entails.nil {Γ : Context 𝔸 X} : Problem.Entails Γ ([] : Problem F X 𝔸) := by
   intro c hc; cases hc
 
-lemma Problem.Entails_append_iff {Γ : Context 𝔸 X} {P Q : Problem F X 𝔸} :
+lemma Problem.entails_append_iff {Γ : Context 𝔸 X} {P Q : Problem F X 𝔸} :
     Problem.Entails Γ (P ++ Q) ↔ Problem.Entails Γ P ∧ Problem.Entails Γ Q := by
   constructor
   · intro h
@@ -104,7 +104,7 @@ lemma Problem.Entails_append_iff {Γ : Context 𝔸 X} {P Q : Problem F X 𝔸} 
     · exact h2 c hc
 
 /-- `Problem.Entails` on a cons. -/
-lemma Problem.Entails_cons {Γ : Context 𝔸 X} {c : Constraint F X 𝔸}
+lemma Problem.entails_cons {Γ : Context 𝔸 X} {c : Constraint F X 𝔸}
     {P : Problem F X 𝔸} :
     Problem.Entails Γ (c :: P) ↔ c.Entails Γ ∧ Problem.Entails Γ P := by
   constructor

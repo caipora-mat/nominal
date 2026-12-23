@@ -233,7 +233,7 @@ mutual
             injection h with heq; subst heq
             have ih₁ := simplifyFresh_sound Γ a t hf
             have ih₂ := simplifyFreshList_sound Γ a ts' hl
-            simp only [freshList, decide_eq_true_eq, Problem.Entails_append_iff]
+            simp only [freshList, decide_eq_true_eq, Problem.entails_append_iff]
             exact and_congr ih₁ ih₂
 end
 
@@ -292,7 +292,7 @@ mutual
               rw [h₁, h₂] at h
               injection h with heq; subst heq
               simp only [alphaEquiv, if_neg hab, decide_eq_true_eq,
-                         Problem.Entails_append_iff]
+                         Problem.entails_append_iff]
               exact and_congr (simplifyAlpha_sound Γ _ _ h₁) (simplifyFresh_sound Γ b l h₂)
     | .atm _,    .mvar _ _, h | .atm _,    .fapp _ _, h | .atm _,    .abs _ _, h
     | .mvar _ _, .atm _,    h | .mvar _ _, .fapp _ _, h | .mvar _ _, .abs _ _, h
@@ -321,7 +321,7 @@ mutual
             injection h with heq; subst heq
             have ih₁ := simplifyAlpha_sound Γ l s h₁
             have ih₂ := simplifyAlphaList_sound Γ ls' ss' h₂
-            simp only [alphaEquivList, decide_eq_true_eq, Problem.Entails_append_iff]
+            simp only [alphaEquivList, decide_eq_true_eq, Problem.entails_append_iff]
             exact and_congr ih₁ ih₂
     | [], _ :: _, h => by simp [simplifyAlphaList] at h
     | _ :: _, [], h => by simp [simplifyAlphaList] at h
@@ -346,7 +346,7 @@ lemma simplify_sound (Γ : Context 𝔸 X) : ∀ (P : Problem F X 𝔸) {Q : Pro
           rw [h₁, h₂] at h
           injection h with heq; subst heq
           rw [show ((Constraint.fresh a t :: rest) : Problem F X 𝔸) = [.fresh a t] ++ rest from rfl]
-          rw [Problem.Entails_append_iff, Problem.Entails_append_iff]
+          rw [Problem.entails_append_iff, Problem.entails_append_iff]
           refine and_congr ?_ (simplify_sound Γ rest h₂)
           constructor
           · intro hP
@@ -367,7 +367,7 @@ lemma simplify_sound (Γ : Context 𝔸 X) : ∀ (P : Problem F X 𝔸) {Q : Pro
           rw [h₁, h₂] at h
           injection h with heq; subst heq
           rw [show ((Constraint.alpha s t :: rest) : Problem F X 𝔸) = [.alpha s t] ++ rest from rfl]
-          rw [Problem.Entails_append_iff, Problem.Entails_append_iff]
+          rw [Problem.entails_append_iff, Problem.entails_append_iff]
           refine and_congr ?_ (simplify_sound Γ rest h₂)
           constructor
           · intro hP

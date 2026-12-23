@@ -372,7 +372,7 @@ lemma alphaEquivList_of_zip_subst_entails (Γ : Context 𝔸 X) (σ : Subst F X 
   | [], _ :: _, hlen, _ => by simp at hlen
   | _ :: _, [], hlen, _ => by simp at hlen
   | s :: ss', t :: ts', hlen, hzip => by
-    simp only [List.zip_cons_cons, List.map_cons, Problem.Entails_cons] at hzip
+    simp only [List.zip_cons_cons, List.map_cons, Problem.entails_cons] at hzip
     obtain ⟨hst, htail⟩ := hzip
     simp only [Constraint.Entails] at hst
     simp only [List.map_cons, alphaEquivList, hst, true_and,
@@ -451,7 +451,7 @@ mutual
                       Problem.Entails Γ (cs₂.applySubst τ) := by
             rw [show (cs₁ ++ cs₂).applySubst τ = cs₁.applySubst τ ++ cs₂.applySubst τ from by
                   simp [Problem.applySubst, List.map_append],
-                Problem.Entails_append_iff] at hcs
+                Problem.entails_append_iff] at hcs
             exact hcs
           simp [List.map_cons, freshList]
           refine ⟨?_, ?_⟩
@@ -549,7 +549,7 @@ lemma alphaEquivList_imp_zip_entails {Γ : Context 𝔸 X} {σ : Subst F X 𝔸}
       simp only [List.zip_cons_cons, List.map_cons]
       simp only [List.map_cons, alphaEquivList, decide_eq_true_eq] at halist
       obtain ⟨hst, htail⟩ := halist
-      rw [Problem.Entails_cons]
+      rw [Problem.entails_cons]
       refine ⟨?_, ?_⟩
       · simp [Constraint.Entails]; exact hst
       · simp only [List.length_cons, Nat.add_right_cancel_iff] at hlen

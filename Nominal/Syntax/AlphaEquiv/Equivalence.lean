@@ -63,7 +63,7 @@ mutual
         rw [if_neg (Ne.symm heq)] at h
         obtain ⟨hα, hfresh⟩ := h
         constructor
-        · rw [alphaEquivPermInver Γ s t [(b,a)]] at hα
+        · rw [alphaEquiv_permute_left_eq Γ s t [(b,a)]] at hα
           simp at hα
           have hds : ds [(b,a)] [(a,b)] = ∅ := by simp [ds_swap_symm b a]
           rw [alphaEquiv_permute_right_ds_empty Γ s t [(b,a)] [(a,b)] hds] at hα
@@ -71,7 +71,7 @@ mutual
 
         · rw [fresh_equivariance Γ b s [(b,a)]] at hfresh
           simp at hfresh
-          exact freshPreserves_alphaEquiv Γ a (ntm.permute [(b, a)] s) t hfresh hα
+          exact fresh_of_alphaEquiv Γ a (ntm.permute [(b, a)] s) t hfresh hα
 
     | ntm.atm _, ntm.mvar _ _
     | ntm.atm _, ntm.fapp _ _
@@ -158,7 +158,7 @@ mutual
             constructor
             · rw [alphaEquiv_equivariance Γ t₁ t₂ [(c,a)]] at h₁
               exact alphaEquiv_trans Γ (ntm.permute [(c, a)] t₁) (ntm.permute [(c, a)] t₂) t₃ h₁ h₂.1
-            · exact freshPreserves_alphaEquiv Γ c t₂ t₁ h₂.2 (alphaEquiv_symm Γ t₁ t₂ h₁)
+            · exact fresh_of_alphaEquiv Γ c t₂ t₁ h₂.2 (alphaEquiv_symm Γ t₁ t₂ h₁)
         · by_cases hbc : b = c
           · -- b = c, a different
             subst hbc
@@ -170,7 +170,7 @@ mutual
             · -- a = c, b different
               subst hac
               simp [hab, hbc] at *
-              rw [alphaEquivPermInver Γ t₁ t₂ [(b, a)]] at h₁
+              rw [alphaEquiv_permute_left_eq Γ t₁ t₂ [(b, a)]] at h₁
               simp at h₁
               have hdssymm : ds [(a, b)] [(b, a)] = ∅ := ds_swap_symm a b
               rw [<- alphaEquiv_permute_right_ds_empty Γ t₁ t₂ [(a, b)] [(b, a)] hdssymm] at h₁
@@ -199,7 +199,7 @@ mutual
 
                 have hct1 : (Γ ⊢ c # t₁) = true := by
                   have hc₂ : (Γ ⊢ c # ntm.permute [(b, a)] t₁) = true :=
-                    freshPreserves_alphaEquiv Γ c t₂ _ h₂fresh
+                    fresh_of_alphaEquiv Γ c t₂ _ h₂fresh
                     (alphaEquiv_symm Γ _ _ ‹_›)
                   rw [show c = swapApply (b,a) c from
                     (swapApply_other b a c (Ne.symm hbc) (Ne.symm hac)).symm] at hc₂
@@ -219,7 +219,7 @@ mutual
                 rw [ntm.permute_append] at h₁α
                 exact alphaEquiv_trans Γ _ _ _ (alphaEquiv_trans Γ _ _ _ hinv h₁α) h₂α
 
-              · have hc₂ : (Γ ⊢ c # ntm.permute [(b,a)] t₁) = true := freshPreserves_alphaEquiv Γ c t₂ (ntm.permute [(b, a)] t₁) h₂fresh (alphaEquiv_symm Γ (ntm.permute [(b, a)] t₁) t₂ h₁α)
+              · have hc₂ : (Γ ⊢ c # ntm.permute [(b,a)] t₁) = true := fresh_of_alphaEquiv Γ c t₂ (ntm.permute [(b, a)] t₁) h₂fresh (alphaEquiv_symm Γ (ntm.permute [(b, a)] t₁) t₂ h₁α)
                 rw [show c = swapApply (b,a) c from (swapApply_other b a c (Ne.symm hbc) (Ne.symm hac)).symm] at hc₂
                 rw [<- LPermApply_singleton, <- fresh_equivariance Γ c t₁ [(b, a)]] at hc₂
                 exact hc₂
@@ -238,7 +238,7 @@ mutual
     | ntm.abs _ _, ntm.mvar _ _
     | ntm.abs _ _, ntm.fapp _ _ => simp [alphaEquiv] at h₁
   termination_by ntmSize t₁
-  decreasing_by all_goals simp [ntmSize, ntmPermSize]
+  decreasing_by all_goals simp [ntmSize, ntmSize_permute]
 
   theorem alphaEquivList_trans (Γ : Context 𝔸 X) (ts₁ ts₂ ts₃ : List (ntm F X 𝔸))
       (h₁ : (alphaEquivList Γ ts₁ ts₂) = true) (h₂ : (alphaEquivList Γ ts₂ ts₃) = true) :

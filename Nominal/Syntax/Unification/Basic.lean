@@ -69,7 +69,7 @@ def SolutionLe (p₁ p₂ : Context 𝔸 X × Subst F X 𝔸) : Prop :=
 
 
 /-- `SolutionLe` is reflexive: the identity substitution mediates `p ≤ p`. -/
-lemma SolutionLe_refl (p : Context 𝔸 X × Subst F X 𝔸) : SolutionLe p p := by
+lemma SolutionLe.refl (p : Context 𝔸 X × Subst F X 𝔸) : SolutionLe p p := by
   refine ⟨[], ?_, ?_⟩
   · intro x
     simpa [ntm.subst_nil] using
@@ -80,11 +80,11 @@ lemma SolutionLe_refl (p : Context 𝔸 X × Subst F X 𝔸) : SolutionLe p p :=
     simpa using hq
 
 /-- `SolutionLe` is transitive: mediators compose via `σ' ◇ σ''`.  Together with
-    `SolutionLe_refl` this makes `SolutionLe` a preorder — Maribel's Lemma 29,
+    `SolutionLe.refl` this makes `SolutionLe` a preorder — Maribel's Lemma 29,
     whose proof likewise establishes only reflexivity and transitivity.  (It is
     not a partial order on `Context × Subst`: mutually related solutions coincide
     only up to `≈α`, so antisymmetry fails on the raw type.) -/
-lemma SolutionLe_trans {p₁ p₂ p₃ : Context 𝔸 X × Subst F X 𝔸}
+lemma SolutionLe.trans {p₁ p₂ p₃ : Context 𝔸 X × Subst F X 𝔸}
     (h₁₂ : SolutionLe p₁ p₂) (h₂₃ : SolutionLe p₂ p₃) : SolutionLe p₁ p₃ := by
   obtain ⟨σ', hfac₁, hctx₁⟩ := h₁₂
   obtain ⟨σ'', hfac₂, hctx₂⟩ := h₂₃
@@ -107,10 +107,10 @@ lemma SolutionLe_trans {p₁ p₂ p₃ : Context 𝔸 X × Subst F X 𝔸}
     rw [ntm.subst_comp]
     exact h2
 
-instance : Std.Refl (SolutionLe (F := F) (X := X) (𝔸 := 𝔸)) := ⟨SolutionLe_refl⟩
+instance : Std.Refl (SolutionLe (F := F) (X := X) (𝔸 := 𝔸)) := ⟨SolutionLe.refl⟩
 
 instance : IsTrans (Context 𝔸 X × Subst F X 𝔸) SolutionLe :=
-  ⟨fun _ _ _ h₁₂ h₂₃ => SolutionLe_trans h₁₂ h₂₃⟩
+  ⟨fun _ _ _ h₁₂ h₂₃ => SolutionLe.trans h₁₂ h₂₃⟩
 
 /-- `SolutionLe` is a preorder (Maribel's Lemma 29). -/
 instance : IsPreorder (Context 𝔸 X × Subst F X 𝔸) SolutionLe := ⟨⟩
@@ -127,9 +127,9 @@ def SolEquiv (p q : Context 𝔸 X × Subst F X 𝔸) : Prop :=
     the two conjuncts. -/
 theorem SolEquiv.equivalence :
     Equivalence (SolEquiv (F := F) (X := X) (𝔸 := 𝔸)) where
-  refl p := ⟨SolutionLe_refl p, SolutionLe_refl p⟩
+  refl p := ⟨SolutionLe.refl p, SolutionLe.refl p⟩
   symm h := ⟨h.2, h.1⟩
-  trans h₁ h₂ := ⟨SolutionLe_trans h₁.1 h₂.1, SolutionLe_trans h₂.2 h₁.2⟩
+  trans h₁ h₂ := ⟨SolutionLe.trans h₁.1 h₂.1, SolutionLe.trans h₂.2 h₁.2⟩
 
 /-- Solutions form a setoid under `SolEquiv`. -/
 instance solSetoid : Setoid (Context 𝔸 X × Subst F X 𝔸) where
@@ -148,13 +148,13 @@ instance : PartialOrder (SolClass F X 𝔸) where
   le := Quotient.lift₂ SolutionLe (by
     intro a b a' b' ha hb
     exact propext
-      ⟨fun h => SolutionLe_trans (SolutionLe_trans ha.2 h) hb.1,
-       fun h => SolutionLe_trans (SolutionLe_trans ha.1 h) hb.2⟩)
+      ⟨fun h => SolutionLe.trans (SolutionLe.trans ha.2 h) hb.1,
+       fun h => SolutionLe.trans (SolutionLe.trans ha.1 h) hb.2⟩)
   le_refl := by
-    refine Quotient.ind ?_; intro p; exact SolutionLe_refl p
+    refine Quotient.ind ?_; intro p; exact SolutionLe.refl p
   le_trans := by
     refine Quotient.ind fun p => Quotient.ind fun q => Quotient.ind fun r => ?_
-    intro h₁ h₂; exact SolutionLe_trans h₁ h₂
+    intro h₁ h₂; exact SolutionLe.trans h₁ h₂
   le_antisymm := by
     refine Quotient.ind fun p => Quotient.ind fun q => ?_
     intro h₁ h₂; exact Quotient.sound ⟨h₁, h₂⟩

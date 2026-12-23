@@ -35,7 +35,7 @@ where
     | t :: ts => 1 + ntmSize t + ntmSizeList ts
 
 mutual 
-  lemma ntmPermSize (t : ntm F X 𝔸) (π : LPerm 𝔸) :
+  lemma ntmSize_permute (t : ntm F X 𝔸) (π : LPerm 𝔸) :
       ntmSize (ntm.permute π t) = ntmSize t := by
     match t with
     | .atm a => simp [ntmSize, ntm.permute]
@@ -43,13 +43,13 @@ mutual
     | .fapp f ts =>
       simp only [ntm.permute, ntmSize]
       congr 1
-      exact ntmPermListSize ts π
+      exact ntmSizeList_permute ts π
   
     | .abs a t => 
       simp [ntmSize, ntm.permute]
-      exact ntmPermSize t π
+      exact ntmSize_permute t π
   
-  lemma ntmPermListSize (ts : List (ntm F X 𝔸)) (π : LPerm 𝔸) :
+  lemma ntmSizeList_permute (ts : List (ntm F X 𝔸)) (π : LPerm 𝔸) :
       ntmSize.ntmSizeList (List.map (ntm.permute π) ts) = ntmSize.ntmSizeList ts := by
     match ts with
     | [] => simp
@@ -57,8 +57,8 @@ mutual
       simp [ntmSize.ntmSizeList]
       congr 1
       · congr 1
-        exact ntmPermSize t π
-      · exact ntmPermListSize ts π 
+        exact ntmSize_permute t π
+      · exact ntmSizeList_permute ts π 
 end
 
 lemma ntmSize_pos (t : ntm F X 𝔸) : 0 < ntmSize t := by

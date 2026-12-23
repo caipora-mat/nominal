@@ -22,7 +22,7 @@ variable {F X 𝔸 : Type*} [DecidableEq F] [DecidableEq X] [Name 𝔸]
     `σ.comp [binding]` and `ε = [binding]` (via `subst_comp`).  (Under
     simultaneous substitution `σ_next` is not literally `σ ++ ε`, but it acts as
     the composition, which is what the soundness proof consumes.) -/
-lemma unifStep_σ_extends (c : UnifConstraint F X 𝔸) (rest : UnifProblem F X 𝔸)
+lemma unifStep_subst_extends (c : UnifConstraint F X 𝔸) (rest : UnifProblem F X 𝔸)
     (σ : Subst F X 𝔸) (Pr' : UnifProblem F X 𝔸) (σ_next : Subst F X 𝔸)
     (h : unifStep c rest σ = .next Pr' σ_next) :
     ∃ ε, ∀ t : ntm F X 𝔸, t.subst σ_next = (t.subst σ).subst ε := by
@@ -34,7 +34,7 @@ lemma unifStep_σ_extends (c : UnifConstraint F X 𝔸) (rest : UnifProblem F X 
 /-- `unify` extends σ at the level of the action: `t.subst σ' = (t.subst σ).subst τ`
     for some `τ` and every `t`.  (Action-level form of "σ' extends σ", the
     composition being `Subst.comp`.) -/
-lemma unify_σ_prefix : ∀ (Pr : UnifProblem F X 𝔸) (σ : Subst F X 𝔸) (ds : List (𝔸 × X)),
+lemma unify_subst_prefix : ∀ (Pr : UnifProblem F X 𝔸) (σ : Subst F X 𝔸) (ds : List (𝔸 × X)),
     ∀ (ds' : List (𝔸 × X)) (σ' : Subst F X 𝔸),
       unify Pr σ ds = some (ds', σ') →
       ∃ τ, ∀ t : ntm F X 𝔸, t.subst σ' = (t.subst σ).subst τ := by
@@ -54,7 +54,7 @@ lemma unify_σ_prefix : ∀ (Pr : UnifProblem F X 𝔸) (σ : Subst F X 𝔸) (d
   | case4 σ ds c rest Pr' σ_next hnext ih =>
     intro ds' σ' h
     rw [unify, hnext] at h
-    obtain ⟨ε1, hε1⟩ := unifStep_σ_extends c rest σ Pr' σ_next hnext
+    obtain ⟨ε1, hε1⟩ := unifStep_subst_extends c rest σ Pr' σ_next hnext
     obtain ⟨ε2, hε2⟩ := ih ds' σ' h
     exact ⟨ε1.comp ε2, fun t => by rw [hε2 t, hε1 t, ntm.subst_comp]⟩
 

@@ -94,7 +94,7 @@ lemma UnifProblem.entails_applySubst_append {Γ : Context 𝔸 X} {τ : Subst F 
       Problem.Entails Γ (UnifProblem.toConstraint (UnifProblem.applySubst Pr τ)) ∧
       Problem.Entails Γ (UnifProblem.toConstraint (UnifProblem.applySubst Pr' τ)) := by
   simp only [UnifProblem.applySubst, UnifProblem.toConstraint, List.map_append,
-    Problem.Entails_append_iff]
+    Problem.entails_append_iff]
 
 /-- Entailment of `cs` seen as unification constraints is entailment of `cs`. -/
 lemma Problem.entails_applySubst_of_toUnif {Γ : Context 𝔸 X} {τ : Subst F X 𝔸}
@@ -162,19 +162,19 @@ lemma unifStep_next_sound
   | fresh a t cs ht hcs =>
     obtain ⟨hrest, hcsE⟩ := UnifProblem.entails_applySubst_append.mp hΓ
     simp only [UnifProblem.applySubst_cons, UnifProblem.toConstraint_cons,
-               Problem.Entails_cons]
+               Problem.entails_cons]
     exact ⟨fresh_subst_of_simplifyFresh_entails Γ a τ t cs hcs
       (Problem.entails_applySubst_of_toUnif hcsE), hrest⟩
   | atm a =>
     simp only [UnifProblem.applySubst_cons, UnifProblem.toConstraint_cons,
-               Problem.Entails_cons]
+               Problem.entails_cons]
     refine ⟨?_, hΓ⟩
     simp [UnifConstraint.applySubst, UnifConstraint.toConstraint,
           Constraint.applySubst, Constraint.Entails, alphaEquiv]
   | mvarSame π π' x =>
     obtain ⟨hrest, hfresh⟩ := UnifProblem.entails_applySubst_append.mp hΓ
     simp only [UnifProblem.applySubst_cons, UnifProblem.toConstraint_cons,
-               Problem.Entails_cons]
+               Problem.entails_cons]
     refine ⟨?_, hrest⟩
     simp only [UnifConstraint.applySubst, UnifConstraint.toConstraint,
                Constraint.Entails]
@@ -197,19 +197,19 @@ lemma unifStep_next_sound
       (hmv x (by simp [UnifConstraint.metavars, ntm.metavars]))
       (fun z hz => hmv z (by simp [UnifConstraint.metavars, hz])) hocc hτ_act hΓ
     simp only [UnifProblem.applySubst_cons, UnifProblem.toConstraint_cons,
-               Problem.Entails_cons]
+               Problem.entails_cons]
     exact ⟨hα, hrest⟩
   | instR π x u hocc =>
     obtain ⟨hrest, hα⟩ := instantiation_sound rest Γ π x u hσ
       (hmv x (by simp [UnifConstraint.metavars, ntm.metavars]))
       (fun z hz => hmv z (by simp [UnifConstraint.metavars, hz])) hocc hτ_act hΓ
     simp only [UnifProblem.applySubst_cons, UnifProblem.toConstraint_cons,
-               Problem.Entails_cons]
+               Problem.entails_cons]
     exact ⟨alphaEquiv_symm Γ _ _ hα, hrest⟩
   | fapp f ss ts hlen =>
     obtain ⟨hzip, hrest⟩ := UnifProblem.entails_applySubst_append.mp hΓ
     simp only [UnifProblem.applySubst_cons, UnifProblem.toConstraint_cons,
-               Problem.Entails_cons]
+               Problem.entails_cons]
     refine ⟨?_, hrest⟩
     simp only [UnifConstraint.applySubst, UnifConstraint.toConstraint,
                Constraint.Entails, ntm.subst_fapp, alphaEquiv,
@@ -222,7 +222,7 @@ lemma unifStep_next_sound
     exact hzip
   | absSame a s t =>
     simp only [UnifProblem.applySubst_cons, UnifProblem.toConstraint_cons,
-               Problem.Entails_cons] at hΓ ⊢
+               Problem.entails_cons] at hΓ ⊢
     obtain ⟨hst, hrest⟩ := hΓ
     refine ⟨?_, hrest⟩
     simp only [UnifConstraint.applySubst, UnifConstraint.toConstraint,
@@ -231,7 +231,7 @@ lemma unifStep_next_sound
     exact hst
   | absDiff a b s t hab =>
     simp only [UnifProblem.applySubst_cons, UnifProblem.toConstraint_cons,
-               Problem.Entails_cons] at hΓ ⊢
+               Problem.entails_cons] at hΓ ⊢
     obtain ⟨hperm, hfresh, hrest⟩ := hΓ
     refine ⟨?_, hrest⟩
     simp only [UnifConstraint.applySubst, UnifConstraint.toConstraint,
@@ -296,7 +296,7 @@ lemma foldl_ctxStep_entails (Γ : Context 𝔸 X) (cs : List (Constraint F X �
     · exact ih _ hmem
 
 /-- Specialised Problem-entailment monotonicity for reduced problems. -/
-lemma Problem.Entails_mono_reduced {Γ Γ' : Context 𝔸 X} (hsub : Γ ⊆ Γ')
+lemma Problem.entails_mono_reduced {Γ Γ' : Context 𝔸 X} (hsub : Γ ⊆ Γ')
     {P : Problem F X 𝔸} (hred : Problem.IsReduced P)
     (h : Problem.Entails Γ P) : Problem.Entails Γ' P := by
   intro c hc
@@ -332,7 +332,7 @@ lemma finalizeDeferred_sound (σ : Subst F X 𝔸) :
           have hent : Problem.Entails (cs.foldl ctxStep Γ₀) cs :=
             foldl_ctxStep_entails Γ₀ cs hred
           have hent' : Problem.Entails Γ cs :=
-            Problem.Entails_mono_reduced hrec.1 hred hent
+            Problem.entails_mono_reduced hrec.1 hred hent
           exact (simplifyFresh_sound Γ a _ hcs).mpr hent'
         · exact hrec.2 p hmem
 
@@ -372,7 +372,7 @@ theorem unify_sound (Γ : Context 𝔸 X) :
     obtain ⟨b, π, rfl, rfl⟩ := unifStep_ctx_inv c rest σ a x hctx
     refine ⟨?_, ?_⟩
     · simp only [UnifProblem.applySubst_cons, UnifProblem.toConstraint_cons,
-                 Problem.Entails_cons]
+                 Problem.entails_cons]
       refine ⟨?_, hpr⟩
       have ha := hds_all (LPermApply π.reverse b, x) List.mem_cons_self
       simp only [Constraint.Entails, UnifConstraint.applySubst, UnifConstraint.toConstraint]
@@ -391,7 +391,7 @@ theorem unify_sound (Γ : Context 𝔸 X) :
       unifStep_next_idempotent_and_disjoint c rest σ Pr' σ_next hnext hσ hdisj
     obtain ⟨hpr', hds⟩ := ih ds' σ' h hσ_next hdisj_next hf
     refine ⟨?_, hds⟩
-    obtain ⟨σ_extra, hσ_ext⟩ := unify_σ_prefix Pr' σ_next ds ds' σ' h
+    obtain ⟨σ_extra, hσ_ext⟩ := unify_subst_prefix Pr' σ_next ds ds' σ' h
     exact unifStep_next_sound c rest σ Pr' σ_next Γ σ' σ_extra
       hnext hσ hdisj hσ_ext hpr'
 

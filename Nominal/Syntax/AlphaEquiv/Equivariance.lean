@@ -122,7 +122,7 @@ mutual
 end
 
 mutual
-  lemma alphaEquivPermInver (Γ : Context 𝔸 X) (s t : ntm F X 𝔸) (π : LPerm 𝔸) :
+  lemma alphaEquiv_permute_left_eq (Γ : Context 𝔸 X) (s t : ntm F X 𝔸) (π : LPerm 𝔸) :
       (Γ ⊢ (s.permute π) ≈α t) = (Γ ⊢ s ≈α (t.permute π.reverse)) := by
 
     match s, t with
@@ -139,7 +139,7 @@ mutual
 
     | ntm.fapp f ss, ntm.fapp g ts =>
       simp only [ntm.permute, alphaEquiv]
-      rw [alphaEquivListPermInver Γ ss ts π]
+      rw [alphaEquivList_permute_left_eq Γ ss ts π]
 
     | ntm.abs a s', ntm.abs b t' =>
       simp only [ntm.permute, alphaEquiv]
@@ -150,13 +150,13 @@ mutual
       by_cases hcase : LPermApply π a = b
       · have hcase' : a = LPermApply π.reverse b := hcond.mp hcase
         rw [if_pos hcase, if_pos hcase']
-        exact alphaEquivPermInver Γ s' t' π
+        exact alphaEquiv_permute_left_eq Γ s' t' π
       · have hcase' : a ≠ LPermApply π.reverse b := fun h => hcase (hcond.mpr h)
         rw [if_neg hcase, if_neg hcase']
         rw [ntm.permute_append]
-        rw [alphaEquivPermInver Γ s' t' (π ++ [(b, LPermApply π a)])]
+        rw [alphaEquiv_permute_left_eq Γ s' t' (π ++ [(b, LPermApply π a)])]
         simp only [List.reverse_append, List.reverse_singleton]
-        rw [alphaEquivPermInver Γ s' (ntm.permute π.reverse t') [(LPermApply π.reverse b, a)]]
+        rw [alphaEquiv_permute_left_eq Γ s' (ntm.permute π.reverse t') [(LPermApply π.reverse b, a)]]
         simp only [List.reverse_singleton, ntm.permute_append]
         have hds :
             ds ([(b, LPermApply π a)] ++ π.reverse)
@@ -183,7 +183,7 @@ mutual
     | ntm.abs _ _, ntm.fapp _ _ =>
       simp [ntm.permute, alphaEquiv]
 
-  lemma alphaEquivListPermInver (Γ : Context 𝔸 X) (ss ts : List (ntm F X 𝔸)) (π : LPerm 𝔸) :
+  lemma alphaEquivList_permute_left_eq (Γ : Context 𝔸 X) (ss ts : List (ntm F X 𝔸)) (π : LPerm 𝔸) :
       alphaEquivList Γ (ss.map (ntm.permute π)) ts =
         alphaEquivList Γ ss (ts.map (ntm.permute π.reverse)) := by
     match ss, ts with
@@ -192,13 +192,13 @@ mutual
     | _ :: _, [] => simp [alphaEquivList]
     | s :: ss', t :: ts' =>
       simp only [List.map_cons, alphaEquivList]
-      rw [alphaEquivPermInver Γ s t π, alphaEquivListPermInver Γ ss' ts' π]
+      rw [alphaEquiv_permute_left_eq Γ s t π, alphaEquivList_permute_left_eq Γ ss' ts' π]
 end
 
 /-- α-equivalence is equivariant: permuting both the atom and the term preserves α-equivalence. -/
 theorem alphaEquiv_equivariance (Γ : Context 𝔸 X) (s t : ntm F X 𝔸) (π : LPerm 𝔸) :
     (Γ ⊢ s ≈α t) = (Γ ⊢ s.permute π ≈α t.permute π) := by
-  rw [alphaEquivPermInver]
+  rw [alphaEquiv_permute_left_eq]
   rw [ntm.permute_append]
   have hds : ds (π ++ π.reverse) [] = ∅ := by simp [ds_reverse_nil]
   simp [alphaEquiv_permute_right_ds_empty Γ s t (π ++ List.reverse π) [] hds]
@@ -447,7 +447,7 @@ mutual
           simp only [decide_eq_true_eq] at h
           obtain ⟨hperm, _⟩ := h
           have := ntm.alphaEquiv_size Γ (s'.permute [(b, a)]) t' hperm
-          rw [ntmPermSize] at this
+          rw [ntmSize_permute] at this
           simp only [ntmSize]
           rw [this]
     | .atm _, .mvar _ _ | .atm _, .fapp _ _ | .atm _, .abs _ _

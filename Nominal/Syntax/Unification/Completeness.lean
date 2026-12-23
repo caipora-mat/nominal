@@ -22,7 +22,7 @@ def Subst.absorbedBy (Δ : Context 𝔸 X) (σ θ : Subst F X 𝔸) : Prop :=
 
 /-- Arm 3 of `unifStep` (mvar-vs-rhs): shifts the permutation to derive the
     consistency precondition needed by `Subst.absorbedBy_append`. -/
-lemma alphaEquiv_imp_consistency_arm3
+lemma alphaEquiv_consistency_mvar_left
     (Δ : Context 𝔸 X) (θ : Subst F X 𝔸) (π : LPerm 𝔸) (x : X) (u : ntm F X 𝔸)
     (hc : (Δ ⊢ (ntm.mvar (F := F) π x).subst θ ≈α u.subst θ) = true) :
     (Δ ⊢ (u.permute π.reverse).subst θ ≈α (ntm.mvar (F := F) [] x).subst θ) = true := by
@@ -33,11 +33,11 @@ lemma alphaEquiv_imp_consistency_arm3
     ((ntm.mvar (F := F) [] x).subst θ) π
   exact alphaEquiv_trans Δ _ _ _ (alphaEquiv_symm Δ _ _ hperm) hself
 
-lemma alphaEquiv_imp_consistency_arm4
+lemma alphaEquiv_consistency_mvar_right
     (Δ : Context 𝔸 X) (θ : Subst F X 𝔸) (π : LPerm 𝔸) (x : X) (u : ntm F X 𝔸)
     (hc : (Δ ⊢ u.subst θ ≈α (ntm.mvar (F := F) π x).subst θ) = true) :
     (Δ ⊢ (u.permute π.reverse).subst θ ≈α (ntm.mvar (F := F) [] x).subst θ) = true :=
-  alphaEquiv_imp_consistency_arm3 Δ θ π x u (alphaEquiv_symm Δ _ _ hc)
+  alphaEquiv_consistency_mvar_left Δ θ π x u (alphaEquiv_symm Δ _ _ hc)
 
 lemma Subst.absorbedBy_append (Δ : Context 𝔸 X) (σ θ : Subst F X 𝔸)
     (x : X) (u_perm : ntm F X 𝔸)
@@ -64,7 +64,7 @@ lemma UnifConstraint.entails_applyOne_of_entails
     simp only [UnifConstraint.applySubst, UnifConstraint.toConstraint,
                Constraint.Entails, ntm.subst_singleton] at *
     have hcong := alphaEquiv_applyOne_subst Δ θ x u hu t
-    exact freshPreserves_alphaEquiv Δ a (t.subst θ) ((t.applyOne x u).subst θ) h
+    exact fresh_of_alphaEquiv Δ a (t.subst θ) ((t.applyOne x u).subst θ) h
       (alphaEquiv_symm Δ _ _ hcong)
   | unif s t =>
     simp only [UnifConstraint.applySubst, UnifConstraint.toConstraint,
@@ -164,12 +164,12 @@ lemma unifStep_next_le
       exact hfreshAll n ((mem_dsList_iff_mem_ds n π π').mp hn_dsList)
   | instL π x u hocc =>
     have hu : (Δ ⊢ (u.permute π.reverse).subst θ ≈α (ntm.mvar (F := F) [] x).subst θ) = true :=
-      alphaEquiv_imp_consistency_arm3 Δ θ π x u hc
+      alphaEquiv_consistency_mvar_left Δ θ π x u hc
     exact ⟨⟨UnifProblem.entails_applyOne_of_entails Δ θ x _ hu rest hrest, hidem⟩,
       Subst.absorbedBy_append Δ σ θ x _ habs hu⟩
   | instR π x u hocc =>
     have hu : (Δ ⊢ (u.permute π.reverse).subst θ ≈α (ntm.mvar (F := F) [] x).subst θ) = true :=
-      alphaEquiv_imp_consistency_arm4 Δ θ π x u hc
+      alphaEquiv_consistency_mvar_right Δ θ π x u hc
     exact ⟨⟨UnifProblem.entails_applyOne_of_entails Δ θ x _ hu rest hrest, hidem⟩,
       Subst.absorbedBy_append Δ σ θ x _ habs hu⟩
   | fapp f ss ts hlen =>
@@ -416,7 +416,7 @@ lemma unifStep_fail_no_solution
         have hsize := ntm.alphaEquiv_size _ _ _ hc
         have hgt := ntm.size_subst_gt_var_of_nonmvar
           (ntm.fapp (X := X) (𝔸 := 𝔸) f ts) θ x hocc (by intro _ _ heq; cases heq)
-        rw [ntm.subst_mvar, ntmPermSize] at hsize
+        rw [ntm.subst_mvar, ntmSize_permute] at hsize
         omega
       | abs b t' =>
         have hocc : (ntm.abs (F := F) (X := X) b t').occursIn x = true := by
@@ -429,7 +429,7 @@ lemma unifStep_fail_no_solution
         have hsize := ntm.alphaEquiv_size _ _ _ hc
         have hgt := ntm.size_subst_gt_var_of_nonmvar
           (ntm.abs (F := F) (X := X) b t') θ x hocc (by intro _ _ heq; cases heq)
-        rw [ntm.subst_mvar, ntmPermSize] at hsize
+        rw [ntm.subst_mvar, ntmSize_permute] at hsize
         omega
     | fapp f ss =>
       cases t with
@@ -447,7 +447,7 @@ lemma unifStep_fail_no_solution
         have hsize := ntm.alphaEquiv_size _ _ _ hc
         have hgt := ntm.size_subst_gt_var_of_nonmvar
           (ntm.fapp (X := X) (𝔸 := 𝔸) f ss) θ x hocc (by intro _ _ heq; cases heq)
-        rw [ntm.subst_mvar (π := π) (y := x), ntmPermSize] at hsize
+        rw [ntm.subst_mvar (π := π) (y := x), ntmSize_permute] at hsize
         omega
       | fapp g ts =>
         by_cases hfg : f = g ∧ ss.length = ts.length
@@ -479,7 +479,7 @@ lemma unifStep_fail_no_solution
         have hsize := ntm.alphaEquiv_size _ _ _ hc
         have hgt := ntm.size_subst_gt_var_of_nonmvar
           (ntm.abs (F := F) (X := X) a s') θ x hocc (by intro _ _ heq; cases heq)
-        rw [ntm.subst_mvar (π := π) (y := x), ntmPermSize] at hsize
+        rw [ntm.subst_mvar (π := π) (y := x), ntmSize_permute] at hsize
         omega
       | fapp _ _ =>
         simp [UnifConstraint.applySubst, UnifConstraint.toConstraint, Constraint.Entails,
@@ -584,7 +584,7 @@ lemma finalizeDeferred_le :
           have h_a_in : (a, x) ∈ (a, x) :: tl := List.mem_cons_self
           have hfresh_θ_x := hdef (a, x) h_a_in
           have habs_x := habs x
-          exact freshPreserves_alphaEquiv Δ a ((ntm.mvar (F := F) [] x).subst θ)
+          exact fresh_of_alphaEquiv Δ a ((ntm.mvar (F := F) [] x).subst θ)
             (((ntm.mvar (F := F) [] x).subst σ).subst θ)
             hfresh_θ_x (alphaEquiv_symm Δ _ _ habs_x)
         have hcs := simplifyFresh_subst_imp_entails Δ a θ
@@ -657,7 +657,7 @@ lemma finalizeDeferred_none_no_solution :
       | none =>
           have hfresh_leaf := hdef (a, x) List.mem_cons_self
           have hfresh_σ : (Δ ⊢ a # ((ntm.mvar (F := F) [] x).subst σ).subst θ) = true :=
-            freshPreserves_alphaEquiv Δ a ((ntm.mvar (F := F) [] x).subst θ)
+            fresh_of_alphaEquiv Δ a ((ntm.mvar (F := F) [] x).subst θ)
               (((ntm.mvar (F := F) [] x).subst σ).subst θ)
               hfresh_leaf (alphaEquiv_symm Δ _ _ (habs x))
           have hnot := simplifyFresh_none_subst_not_fresh a
