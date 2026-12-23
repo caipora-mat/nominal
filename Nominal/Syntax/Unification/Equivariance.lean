@@ -1,5 +1,5 @@
 import Nominal.Syntax.Unification.Algorithm
-import Nominal.Syntax.Rename
+import Nominal.Syntax.Relabel
 
 /-!
 # Equivariance of the unification algorithm
@@ -169,14 +169,6 @@ theorem unify_relabel (ρ : Equiv.Perm 𝔸) (τ : Equiv.Perm X) (Pr : UnifProbl
       exact ih
 
 /-! ### The second stage -/
-
-lemma finalizeDeferred_cons (a : 𝔸) (x : X) (tl : List (𝔸 × X)) (σ : Subst F X 𝔸)
-    (Γ : Context 𝔸 X) :
-    finalizeDeferred ((a, x) :: tl) σ Γ =
-      match simplifyFresh a ((ntm.mvar (F := F) [] x).subst σ) with
-      | none    => none
-      | some cs => finalizeDeferred tl σ (cs.foldl ctxStep Γ) := by
-  rw [finalizeDeferred]; rfl
 
 lemma ctxStep_relabel (ρ : Equiv.Perm 𝔸) (τ : Equiv.Perm X) (Γ : Context 𝔸 X) (c : Constraint F X 𝔸) :
     ctxStep (Context.relabel ρ τ Γ) (c.relabel ρ τ) = Context.relabel ρ τ (ctxStep Γ c) := by

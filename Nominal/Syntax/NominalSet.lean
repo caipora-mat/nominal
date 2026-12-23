@@ -1,4 +1,4 @@
-import Nominal.Syntax.Rename
+import Nominal.Syntax.Relabel
 import Nominal.Set.Nominal
 
 /-!
@@ -17,19 +17,6 @@ namespace Nominal
 open Core
 
 variable {F X 𝔸 : Type*} [DecidableEq F] [DecidableEq X] [Name 𝔸]
-
-mutual
-  /-- Atoms occurring in a term, including those of suspended swaps. -/
-  def ntm.atoms : ntm F X 𝔸 → Finset 𝔸
-    | .atm a     => {a}
-    | .mvar π _  => LPerm.atoms π
-    | .fapp _ ts => ntmList.atoms ts
-    | .abs a t   => insert a t.atoms
-
-  def ntmList.atoms : List (ntm F X 𝔸) → Finset 𝔸
-    | []      => ∅
-    | t :: ts => t.atoms ∪ ntmList.atoms ts
-end
 
 lemma LPerm.rename_eq_self (ρ : Equiv.Perm 𝔸) (π : LPerm 𝔸)
     (h : ∀ a ∈ LPerm.atoms π, ρ a = a) : LPerm.rename ρ π = π := by

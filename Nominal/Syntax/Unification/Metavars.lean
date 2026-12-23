@@ -1,4 +1,4 @@
-import Nominal.Syntax.Unification.Mgu
+import Nominal.Syntax.Unification.Invariants
 
 /-!
 # The algorithm introduces no new metavariables

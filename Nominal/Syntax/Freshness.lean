@@ -1,5 +1,5 @@
 import Nominal.Syntax.Terms
-import Nominal.Syntax.Ds
+import Nominal.Syntax.LPerm
 
 namespace Nominal
 
@@ -111,6 +111,35 @@ mutual
       simp only [List.map_cons, freshList]
       rw [fresh_permute_ds_empty Γ a t π π' h,
           freshList_permute_ds_empty Γ a ts' π π' h]
+end
+
+mutual
+  /-- Freshness is monotone in the context. -/
+  theorem fresh_mono {Γ Γ' : Context 𝔸 X} (hsub : Γ ⊆ Γ') (a : 𝔸) (t : ntm F X 𝔸)
+      (h : (Γ ⊢ a # t) = true) : (Γ' ⊢ a # t) = true := by
+    match t with
+    | ntm.atm _ => exact h
+    | ntm.mvar π x =>
+      simp only [fresh, decide_eq_true_eq] at h ⊢
+      exact hsub h
+    | ntm.fapp _ ts =>
+      simp only [fresh] at h ⊢
+      exact freshList_mono hsub a ts h
+    | ntm.abs b s =>
+      simp [fresh] at h ⊢
+      rcases h with hab | hs
+      · exact Or.inl hab
+      · exact Or.inr (fresh_mono hsub a s hs)
+
+  theorem freshList_mono {Γ Γ' : Context 𝔸 X} (hsub : Γ ⊆ Γ') (a : 𝔸)
+      (ts : List (ntm F X 𝔸)) (h : freshList Γ a ts = true) :
+      freshList Γ' a ts = true := by
+    match ts with
+    | [] => rfl
+    | t :: ts' =>
+      simp [freshList] at h ⊢
+      obtain ⟨h1, h2⟩ := h
+      exact ⟨fresh_mono hsub a t h1, freshList_mono hsub a ts' h2⟩
 end
 
 end Nominal

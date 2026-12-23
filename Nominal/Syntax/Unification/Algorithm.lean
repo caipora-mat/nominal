@@ -254,6 +254,15 @@ def finalizeDeferred : List (𝔸 × X) → Subst F X 𝔸 → Context 𝔸 X �
     | some cs =>
       finalizeDeferred tl σ (cs.foldl ctxStep Γ)
 
+/-- Unfolding `finalizeDeferred` on a cons. -/
+lemma finalizeDeferred_cons (a : 𝔸) (x : X) (tl : List (𝔸 × X)) (σ : Subst F X 𝔸)
+    (Γ : Context 𝔸 X) :
+    finalizeDeferred ((a, x) :: tl) σ Γ =
+      match simplifyFresh a ((ntm.mvar (F := F) [] x).subst σ) with
+      | none    => none
+      | some cs => finalizeDeferred tl σ (cs.foldl ctxStep Γ) := by
+  rw [finalizeDeferred]
+
 /-- Top-level entry point: runs `unify` then `finalizeDeferred`. -/
 def UnifProblem.solve (Pr : UnifProblem F X 𝔸) : Option (Context 𝔸 X × Subst F X 𝔸) :=
   match unify Pr [] [] with
