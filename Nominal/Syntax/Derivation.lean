@@ -21,7 +21,7 @@ inductive Fresh (Γ : Context 𝔸 X) (a : 𝔸) : ntm F X 𝔸 → Prop
   | atom {b : 𝔸} : a ≠ b → Fresh Γ a (.atm b)
   /-- (#var) -/
   | var {π : LPerm 𝔸} {x : X} :
-      (LPermApply π.reverse a, x) ∈ Γ → Fresh Γ a (.mvar π x)
+      (LPerm.apply π.reverse a, x) ∈ Γ → Fresh Γ a (.mvar π x)
   /-- (#abs1) -/
   | abs1 {t : ntm F X 𝔸} : Fresh Γ a (.abs a t)
   /-- (#abs2) -/
@@ -149,7 +149,7 @@ mutual
       simp only [alphaEquiv, Bool.false_eq_true, false_iff]
       intro h; cases h
   termination_by ntmSize s
-  decreasing_by all_goals simp [ntmSize, ntmPermSize]
+  decreasing_by all_goals simp [ntmSize, ntmSize_permute]
 
   theorem alphaEquivList_iff_AlphaEqList (Γ : Context 𝔸 X) (ss ts : List (ntm F X 𝔸)) :
       alphaEquivList Γ ss ts = true ↔ AlphaEqList Γ ss ts := by

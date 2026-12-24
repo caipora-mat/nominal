@@ -1,5 +1,23 @@
 import Nominal.Syntax.Unification.Soundness
 
+/-!
+# Completeness of the unification algorithm
+
+## Main results
+
+* `UnifProblem.solve_principal`: when `solve` succeeds, its output is a principal solution.
+* `UnifProblem.solve_none_iff_no_solution`: `solve` fails exactly when the problem has no
+  solution.
+* `UnifProblem.solve_permute_solEquiv`: the outputs of `solve` on `π · Pr` and on `Pr` are
+  equivalent in the instantiation ordering.
+
+## Implementation notes
+
+For a fixed solution `(Δ, θ)`, the proof carries the invariant `Subst.AbsorbedBy Δ σ θ` through
+the loop: for every metavariable `x`, `x.subst σ` followed by `θ` is α-equivalent under `Δ` to
+`x.subst θ`.
+-/
+
 namespace Nominal
 
 open Core
@@ -10,19 +28,19 @@ variable {F X 𝔸 : Type*} [DecidableEq F] [DecidableEq X] [Name 𝔸]
 
 /-- The accumulated substitution `σ` is consistent with `θ` modulo `Δ`:
     inductive invariant carried through `unify_le`.  Maribel Theorem 35. -/
-def Subst.absorbedBy (Δ : Context 𝔸 X) (σ θ : Subst F X 𝔸) : Prop :=
+def Subst.AbsorbedBy (Δ : Context 𝔸 X) (σ θ : Subst F X 𝔸) : Prop :=
   ∀ x : X, (Δ ⊢ ((ntm.mvar (F := F) [] x).subst σ).subst θ ≈α
                (ntm.mvar (F := F) [] x).subst θ) = true
 
 @[simp] lemma Subst.absorbedBy_nil (Δ : Context 𝔸 X) (θ : Subst F X 𝔸) :
-    Subst.absorbedBy Δ ([] : Subst F X 𝔸) θ := by
+    Subst.AbsorbedBy Δ ([] : Subst F X 𝔸) θ := by
   intro x
   simp only [ntm.subst_nil]
   exact alphaEquiv_refl _ _
 
 /-- Arm 3 of `unifStep` (mvar-vs-rhs): shifts the permutation to derive the
     consistency precondition needed by `Subst.absorbedBy_append`. -/
-lemma alphaEquiv_imp_consistency_arm3
+lemma alphaEquiv_consistency_mvar_left
     (Δ : Context 𝔸 X) (θ : Subst F X 𝔸) (π : LPerm 𝔸) (x : X) (u : ntm F X 𝔸)
     (hc : (Δ ⊢ (ntm.mvar (F := F) π x).subst θ ≈α u.subst θ) = true) :
     (Δ ⊢ (u.permute π.reverse).subst θ ≈α (ntm.mvar (F := F) [] x).subst θ) = true := by
@@ -33,17 +51,17 @@ lemma alphaEquiv_imp_consistency_arm3
     ((ntm.mvar (F := F) [] x).subst θ) π
   exact alphaEquiv_trans Δ _ _ _ (alphaEquiv_symm Δ _ _ hperm) hself
 
-lemma alphaEquiv_imp_consistency_arm4
+lemma alphaEquiv_consistency_mvar_right
     (Δ : Context 𝔸 X) (θ : Subst F X 𝔸) (π : LPerm 𝔸) (x : X) (u : ntm F X 𝔸)
     (hc : (Δ ⊢ u.subst θ ≈α (ntm.mvar (F := F) π x).subst θ) = true) :
     (Δ ⊢ (u.permute π.reverse).subst θ ≈α (ntm.mvar (F := F) [] x).subst θ) = true :=
-  alphaEquiv_imp_consistency_arm3 Δ θ π x u (alphaEquiv_symm Δ _ _ hc)
+  alphaEquiv_consistency_mvar_left Δ θ π x u (alphaEquiv_symm Δ _ _ hc)
 
 lemma Subst.absorbedBy_append (Δ : Context 𝔸 X) (σ θ : Subst F X 𝔸)
     (x : X) (u_perm : ntm F X 𝔸)
-    (habs : Subst.absorbedBy Δ σ θ)
+    (habs : Subst.AbsorbedBy Δ σ θ)
     (hu : (Δ ⊢ u_perm.subst θ ≈α (ntm.mvar (F := F) [] x).subst θ) = true) :
-    Subst.absorbedBy Δ (σ.comp [(x, u_perm)]) θ := by
+    Subst.AbsorbedBy Δ (σ.comp [(x, u_perm)]) θ := by
   intro y
   rw [ntm.subst_mvar_nil_comp]
   simp only [ntm.subst_singleton]
@@ -64,7 +82,7 @@ lemma UnifConstraint.entails_applyOne_of_entails
     simp only [UnifConstraint.applySubst, UnifConstraint.toConstraint,
                Constraint.Entails, ntm.subst_singleton] at *
     have hcong := alphaEquiv_applyOne_subst Δ θ x u hu t
-    exact freshPreserves_alphaEquiv Δ a (t.subst θ) ((t.applyOne x u).subst θ) h
+    exact fresh_of_alphaEquiv Δ a (t.subst θ) ((t.applyOne x u).subst θ) h
       (alphaEquiv_symm Δ _ _ hcong)
   | unif s t =>
     simp only [UnifConstraint.applySubst, UnifConstraint.toConstraint,
@@ -92,103 +110,6 @@ lemma UnifProblem.entails_applyOne_of_entails
 
 /-! ### Completeness of one step -/
 
-mutual
-  /-- Converse of `fresh_subst_of_simplifyFresh_entails` (from Properties).
-      If `simplifyFresh a t = some cs` and `Γ ⊢ a # t.subst τ`, then every
-      constraint in `cs.applySubst τ` is entailed by `Γ`. -/
-  lemma simplifyFresh_subst_imp_entails (Γ : Context 𝔸 X) (a : 𝔸) (τ : Subst F X 𝔸) :
-      ∀ (t : ntm F X 𝔸) (cs : Problem F X 𝔸),
-        simplifyFresh a t = some cs →
-        (Γ ⊢ a # t.subst τ) = true →
-        Problem.Entails Γ (cs.applySubst τ)
-    | .atm b, cs, hs, _ => by
-        simp only [simplifyFresh] at hs
-        by_cases hab : a = b
-        · rw [if_pos hab] at hs; cases hs
-        · rw [if_neg hab] at hs
-          injection hs with hs_eq; subst hs_eq
-          exact Problem.Entails.nil
-    | .mvar π x, cs, hs, hf => by
-        simp only [simplifyFresh] at hs
-        injection hs with hs_eq; subst hs_eq
-        intro c' hc'
-        simp only [Problem.applySubst, List.map_cons, List.map_nil,
-                   List.mem_cons, List.not_mem_nil, or_false] at hc'
-        subst hc'
-        simp only [Constraint.applySubst, Constraint.Entails]
-        rw [ntm.subst_mvar] at hf
-        rw [fresh_equivariance Γ (LPermApply π.reverse a)
-              ((ntm.mvar (F := F) [] x).subst τ) π,
-            LPermApply_reverse_right]
-        exact hf
-    | .abs b t', cs, hs, hf => by
-        simp only [simplifyFresh] at hs
-        split_ifs at hs with hab
-        · cases hs
-          simp [Problem.applySubst, Problem.Entails.nil]
-        · have hft : (Γ ⊢ a # t'.subst τ) = true := by
-            simp only [ntm.subst_abs, fresh] at hf
-            rw [decide_eq_true_eq] at hf
-            rcases hf with rfl | h
-            · exact absurd rfl hab
-            · exact h
-          exact simplifyFresh_subst_imp_entails Γ a τ t' cs hs hft
-    | .fapp f ts, cs, hs, hf => by
-        simp only [simplifyFresh] at hs
-        rw [ntm.subst_fapp] at hf
-        simp only [fresh] at hf
-        exact simplifyFreshList_subst_imp_entails Γ a τ ts cs hs hf
-
-  lemma simplifyFreshList_subst_imp_entails (Γ : Context 𝔸 X) (a : 𝔸) (τ : Subst F X 𝔸) :
-      ∀ (ts : List (ntm F X 𝔸)) (cs : Problem F X 𝔸),
-        simplifyFreshList a ts = some cs →
-        freshList Γ a (ts.map (·.subst τ)) = true →
-        Problem.Entails Γ (cs.applySubst τ)
-    | [], cs, hs, _ => by
-        simp only [simplifyFreshList] at hs; cases hs
-        simp [Problem.applySubst, Problem.Entails.nil]
-    | t :: ts', cs, hs, hfl => by
-        simp only [simplifyFreshList] at hs
-        cases hsf : simplifyFresh a t with
-        | none => rw [hsf] at hs; cases hs
-        | some cs₁ =>
-          rw [hsf] at hs
-          cases hsfl : simplifyFreshList a ts' with
-          | none => rw [hsfl] at hs; cases hs
-          | some cs₂ =>
-            rw [hsfl] at hs; cases hs
-            simp only [List.map_cons, freshList, decide_eq_true_eq] at hfl
-            obtain ⟨hft, hftail⟩ := hfl
-            have ih1 := simplifyFresh_subst_imp_entails Γ a τ t cs₁ hsf hft
-            have ih2 := simplifyFreshList_subst_imp_entails Γ a τ ts' cs₂ hsfl hftail
-            intro c' hc'
-            simp only [Problem.applySubst, List.map_append, List.mem_append] at hc'
-            rcases hc' with hc'' | hc''
-            · exact ih1 c' hc''
-            · exact ih2 c' hc''
-end
-
-/-- Converse of `alphaEquivList_of_zip_subst_entails` (from Properties);
-    used in the fapp-fapp completeness case. -/
-private lemma alphaEquivList_imp_zip_entails {Γ : Context 𝔸 X} {σ : Subst F X 𝔸} :
-    ∀ (ss ts : List (ntm F X 𝔸)),
-      ss.length = ts.length →
-      alphaEquivList Γ (ss.map (·.subst σ)) (ts.map (·.subst σ)) = true →
-      Problem.Entails Γ
-        ((ss.zip ts).map (fun p => Constraint.alpha (p.1.subst σ) (p.2.subst σ)))
-  | [], [], _, _ => Problem.Entails.nil
-  | [], _ :: _, hlen, _ => by simp at hlen
-  | _ :: _, [], hlen, _ => by simp at hlen
-  | s :: ss', t :: ts', hlen, halist => by
-      simp only [List.zip_cons_cons, List.map_cons]
-      simp only [List.map_cons, alphaEquivList, decide_eq_true_eq] at halist
-      obtain ⟨hst, htail⟩ := halist
-      rw [Problem.Entails_cons]
-      refine ⟨?_, ?_⟩
-      · simp [Constraint.Entails]; exact hst
-      · simp only [List.length_cons, Nat.add_right_cancel_iff] at hlen
-        exact alphaEquivList_imp_zip_entails ss' ts' hlen htail
-
 /-- From a satisfied `c :: rest`, extract that `c` is entailed after `applySubst`. -/
 private lemma entails_head_of_satisfies
     (c : UnifConstraint F X 𝔸) (rest : UnifProblem F X 𝔸)
@@ -210,8 +131,8 @@ lemma unifStep_next_le
     (Δ : Context 𝔸 X) (θ : Subst F X 𝔸)
     (h : unifStep c rest σ = .next Pr' σ_next)
     (hθ : Solution.Satisfies Δ θ (c :: rest))
-    (habs : Subst.absorbedBy Δ σ θ) :
-    Solution.Satisfies Δ θ Pr' ∧ Subst.absorbedBy Δ σ_next θ := by
+    (habs : Subst.AbsorbedBy Δ σ θ) :
+    Solution.Satisfies Δ θ Pr' ∧ Subst.AbsorbedBy Δ σ_next θ := by
   obtain ⟨hΓ, hidem⟩ := hθ
   have hc : Constraint.Entails Δ (c.applySubst θ).toConstraint = true :=
     entails_head_of_satisfies c rest Δ θ ⟨hΓ, hidem⟩
@@ -261,12 +182,12 @@ lemma unifStep_next_le
       exact hfreshAll n ((mem_dsList_iff_mem_ds n π π').mp hn_dsList)
   | instL π x u hocc =>
     have hu : (Δ ⊢ (u.permute π.reverse).subst θ ≈α (ntm.mvar (F := F) [] x).subst θ) = true :=
-      alphaEquiv_imp_consistency_arm3 Δ θ π x u hc
+      alphaEquiv_consistency_mvar_left Δ θ π x u hc
     exact ⟨⟨UnifProblem.entails_applyOne_of_entails Δ θ x _ hu rest hrest, hidem⟩,
       Subst.absorbedBy_append Δ σ θ x _ habs hu⟩
   | instR π x u hocc =>
     have hu : (Δ ⊢ (u.permute π.reverse).subst θ ≈α (ntm.mvar (F := F) [] x).subst θ) = true :=
-      alphaEquiv_imp_consistency_arm4 Δ θ π x u hc
+      alphaEquiv_consistency_mvar_right Δ θ π x u hc
     exact ⟨⟨UnifProblem.entails_applyOne_of_entails Δ θ x _ hu rest hrest, hidem⟩,
       Subst.absorbedBy_append Δ σ θ x _ habs hu⟩
   | fapp f ss ts hlen =>
@@ -280,7 +201,7 @@ lemma unifStep_next_le
                List.mem_append] at hc'
     rcases hc' with hc''_zip | hc''_rest
     · have hzip := alphaEquivList_imp_zip_entails ss ts hlen halist
-      simp only [UnifProblem.applySubst, UnifProblem.toConstraint, List.map_map,
+      simp only [List.map_map,
                  List.mem_map, Function.comp] at hc''_zip
       obtain ⟨p, hp_mem, rfl⟩ := hc''_zip
       obtain ⟨s_i, t_i⟩ := p
@@ -293,7 +214,7 @@ lemma unifStep_next_le
     intro c' hc'
     rcases List.mem_cons.mp hc' with rfl | hc''
     · simp only [UnifConstraint.applySubst, UnifConstraint.toConstraint,
-                 Constraint.Entails, ntm.subst_abs, alphaEquiv, if_pos rfl] at hc ⊢
+                 Constraint.Entails, ntm.subst_abs, alphaEquiv] at hc ⊢
       exact hc
     · exact hrest c' hc''
   | absDiff a b s t hab =>
@@ -329,16 +250,13 @@ lemma unifStep_ctx_le
   cases c with
   | unif s t =>
     exfalso
-    cases s <;> cases t <;> simp [unifStep, ntm.occursIn] at h <;>
-      first
-        | (split_ifs at h <;> cases h)
-        | cases h
+    cases s <;> cases t <;> simp [unifStep, ntm.occursIn] at h <;> split_ifs at h
   | fresh b t =>
     cases t with
     | atm _ =>
       exfalso
       simp [unifStep, simplifyFresh] at h
-      split_ifs at h <;> cases h
+      split_ifs at h
     | abs b' t' =>
       exfalso
       cases hsf : simplifyFresh b (ntm.abs (F := F) (X := X) b' t') with
@@ -363,7 +281,7 @@ lemma unifStep_ctx_le
         rw [heq] at h; cases h
     | mvar π x' =>
       have heq : unifStep (UnifConstraint.fresh (X := X) b (ntm.mvar π x')) rest σ
-          = .ctx (LPermApply π.reverse b) x' := by simp [unifStep]
+          = .ctx (LPerm.apply π.reverse b) x' := by simp [unifStep]
       rw [heq] at h
       injection h with ha hx
       subst ha; subst hx
@@ -374,164 +292,10 @@ lemma unifStep_ctx_le
         simpa [UnifConstraint.applySubst, UnifConstraint.toConstraint,
                Constraint.Entails] using hcent
       rw [ntm.subst_mvar] at hcfresh
-      rw [fresh_equivariance Δ (LPermApply π.reverse b)
+      rw [fresh_equivariance Δ (LPerm.apply π.reverse b)
             ((ntm.mvar (F := F) [] x').subst θ) π,
-          LPermApply_reverse_right]
+          LPerm.apply_reverse_right]
       exact hcfresh
-
-/-! ### Term size (for the occurs check) -/
-
-mutual
-  def ntm.size : ntm F X 𝔸 → ℕ
-    | .atm _     => 1
-    | .mvar _ _  => 1
-    | .fapp _ ts => 1 + ntmList.sumSize ts
-    | .abs _ t   => 1 + t.size
-
-  def ntmList.sumSize : List (ntm F X 𝔸) → ℕ
-    | []      => 0
-    | t :: ts => t.size + ntmList.sumSize ts
-end
-
-@[simp] lemma ntm.size_atm (a : 𝔸) : (ntm.atm (F := F) (X := X) a).size = 1 := rfl
-@[simp] lemma ntm.size_mvar (π : LPerm 𝔸) (x : X) :
-    (ntm.mvar (F := F) π x).size = 1 := rfl
-@[simp] lemma ntm.size_fapp (f : F) (ts : List (ntm F X 𝔸)) :
-    (ntm.fapp f ts).size = 1 + ntmList.sumSize ts := rfl
-@[simp] lemma ntm.size_abs (a : 𝔸) (t : ntm F X 𝔸) :
-    (ntm.abs a t).size = 1 + t.size := rfl
-
-@[simp] lemma ntmList.sumSize_nil : ntmList.sumSize ([] : List (ntm F X 𝔸)) = 0 := rfl
-@[simp] lemma ntmList.sumSize_cons (t : ntm F X 𝔸) (ts : List (ntm F X 𝔸)) :
-    ntmList.sumSize (t :: ts) = t.size + ntmList.sumSize ts := rfl
-
-mutual
-  lemma ntm.size_permute (t : ntm F X 𝔸) (π : LPerm 𝔸) :
-      (t.permute π).size = t.size := by
-    match t with
-    | .atm _    => simp [ntm.permute, ntm.size]
-    | .mvar _ _ => simp [ntm.permute, ntm.size]
-    | .fapp _ ts =>
-        simp only [ntm.permute, ntm.size_fapp]
-        congr 1
-        exact ntmList.sumSize_permute ts π
-    | .abs _ t' =>
-        simp only [ntm.permute, ntm.size_abs]
-        rw [ntm.size_permute t' π]
-
-  lemma ntmList.sumSize_permute (ts : List (ntm F X 𝔸)) (π : LPerm 𝔸) :
-      ntmList.sumSize (ts.map (·.permute π)) = ntmList.sumSize ts := by
-    match ts with
-    | []      => rfl
-    | t :: ts' =>
-        simp only [List.map_cons, ntmList.sumSize_cons]
-        rw [ntm.size_permute t π, ntmList.sumSize_permute ts' π]
-end
-
-mutual
-  lemma ntm.alphaEquiv_size (Γ : Context 𝔸 X) (s t : ntm F X 𝔸)
-      (h : (Γ ⊢ s ≈α t) = true) : s.size = t.size := by
-    match s, t with
-    | .atm _, .atm _ => rfl
-    | .mvar _ _, .mvar _ _ => rfl
-    | .fapp _ ss, .fapp _ ts =>
-        simp only [alphaEquiv, Bool.and_eq_true, decide_eq_true_eq] at h
-        obtain ⟨_, hL⟩ := h
-        simp only [ntm.size_fapp]
-        congr 1
-        exact ntm.alphaEquivList_sumSize Γ ss ts hL
-    | .abs a s', .abs b t' =>
-        simp only [alphaEquiv] at h
-        by_cases hab : a = b
-        · subst hab
-          rw [if_pos rfl] at h
-          simp only [ntm.size_abs]
-          congr 1
-          exact ntm.alphaEquiv_size Γ s' t' h
-        · rw [if_neg hab] at h
-          simp only [decide_eq_true_eq] at h
-          obtain ⟨hperm, _⟩ := h
-          have := ntm.alphaEquiv_size Γ (s'.permute [(b, a)]) t' hperm
-          rw [ntm.size_permute] at this
-          simp only [ntm.size_abs]
-          exact congrArg (1 + ·) this
-    | .atm _, .mvar _ _ | .atm _, .fapp _ _ | .atm _, .abs _ _
-    | .mvar _ _, .atm _ | .mvar _ _, .fapp _ _ | .mvar _ _, .abs _ _
-    | .fapp _ _, .atm _ | .fapp _ _, .mvar _ _ | .fapp _ _, .abs _ _
-    | .abs _ _, .atm _ | .abs _ _, .mvar _ _ | .abs _ _, .fapp _ _ =>
-        simp [alphaEquiv] at h
-
-  lemma ntm.alphaEquivList_sumSize (Γ : Context 𝔸 X)
-      (ss ts : List (ntm F X 𝔸)) (h : alphaEquivList Γ ss ts = true) :
-      ntmList.sumSize ss = ntmList.sumSize ts := by
-    match ss, ts with
-    | [], []   => rfl
-    | [], _ :: _ | _ :: _, [] => simp [alphaEquivList] at h
-    | s :: ss', t :: ts' =>
-        simp [alphaEquivList] at h
-        simp only [ntmList.sumSize_cons]
-        rw [ntm.alphaEquiv_size Γ s t h.1, ntm.alphaEquivList_sumSize Γ ss' ts' h.2]
-end
-
-mutual
-  /-- `(.mvar [] x).subst θ` is bounded by `t.subst θ` in size when `x ∈ vars(t)`. -/
-  lemma ntm.size_subst_ge_var (t : ntm F X 𝔸) (θ : Subst F X 𝔸) (x : X)
-      (h : t.occursIn x = true) :
-      ((ntm.mvar (F := F) [] x).subst θ).size ≤ (t.subst θ).size := by
-    match t with
-    | .atm _ => simp [ntm.occursIn] at h
-    | .mvar π y =>
-        simp only [ntm.occursIn, beq_iff_eq] at h
-        subst h
-        conv_rhs => rw [ntm.subst_mvar]
-        rw [ntm.size_permute]
-    | .fapp _ ts =>
-        simp only [ntm.occursIn] at h
-        simp only [ntm.subst_fapp, ntm.size_fapp]
-        have := ntmList.sumSize_subst_ge_var ts θ x h
-        omega
-    | .abs _ t' =>
-        simp only [ntm.occursIn] at h
-        simp only [ntm.subst_abs, ntm.size_abs]
-        have := ntm.size_subst_ge_var t' θ x h
-        omega
-
-  lemma ntmList.sumSize_subst_ge_var (ts : List (ntm F X 𝔸)) (θ : Subst F X 𝔸)
-      (x : X) (h : ntmList.occursIn x ts = true) :
-      ((ntm.mvar (F := F) [] x).subst θ).size ≤ ntmList.sumSize (ts.map (·.subst θ)) := by
-    match ts with
-    | [] => simp [ntmList.occursIn] at h
-    | t :: ts' =>
-        simp only [ntmList.occursIn, Bool.or_eq_true] at h
-        simp only [List.map_cons, ntmList.sumSize_cons]
-        cases h with
-        | inl h =>
-            have := ntm.size_subst_ge_var t θ x h
-            have : 0 ≤ ntmList.sumSize (ts'.map (·.subst θ)) := Nat.zero_le _
-            omega
-        | inr h =>
-            have := ntmList.sumSize_subst_ge_var ts' θ x h
-            have : 0 ≤ (t.subst θ).size := Nat.zero_le _
-            omega
-end
-
-lemma ntm.size_subst_gt_var_of_nonmvar (u : ntm F X 𝔸) (θ : Subst F X 𝔸) (x : X)
-    (hocc : u.occursIn x = true)
-    (hnon : ∀ π y, u ≠ ntm.mvar π y) :
-    ((ntm.mvar (F := F) [] x).subst θ).size < (u.subst θ).size := by
-  match u with
-  | .atm _ => simp [ntm.occursIn] at hocc
-  | .mvar π y => exact absurd rfl (hnon π y)
-  | .fapp _ ts =>
-      simp only [ntm.occursIn] at hocc
-      simp only [ntm.subst_fapp, ntm.size_fapp]
-      have := ntmList.sumSize_subst_ge_var ts θ x hocc
-      omega
-  | .abs _ t' =>
-      simp only [ntm.occursIn] at hocc
-      simp only [ntm.subst_abs, ntm.size_abs]
-      have := ntm.size_subst_ge_var t' θ x hocc
-      omega
 
 /-! ### Failure means no solution -/
 
@@ -551,7 +315,7 @@ mutual
         simp only [simplifyFresh] at h
         split_ifs at h with hab
         have ih := simplifyFresh_none_subst_not_fresh a t' h Γ θ
-        show (Γ ⊢ a # (ntm.abs b t').subst θ) = false
+        change (Γ ⊢ a # (ntm.abs b t').subst θ) = false
         rw [ntm.subst_abs]
         show fresh Γ a (ntm.abs b (t'.subst θ)) = false
         unfold fresh
@@ -591,7 +355,7 @@ private lemma alphaEquivList_length_eq {Γ : Context 𝔸 X} :
   | [], _ :: _, h => by simp [alphaEquivList] at h
   | _ :: _, [], h => by simp [alphaEquivList] at h
   | _ :: ss, _ :: ts, h => by
-      simp [alphaEquivList] at h
+      simp only [alphaEquivList, Bool.decide_and, Bool.decide_eq_true, Bool.and_eq_true] at h
       exact congrArg (· + 1) (alphaEquivList_length_eq h.2)
 
 -- Analogue of Maribel's claim that `.fail` is terminal: clash (atm/fapp) or
@@ -667,7 +431,7 @@ lemma unifStep_fail_no_solution
         have hsize := ntm.alphaEquiv_size _ _ _ hc
         have hgt := ntm.size_subst_gt_var_of_nonmvar
           (ntm.fapp (X := X) (𝔸 := 𝔸) f ts) θ x hocc (by intro _ _ heq; cases heq)
-        rw [ntm.subst_mvar, ntm.size_permute] at hsize
+        rw [ntm.subst_mvar, ntmSize_permute] at hsize
         omega
       | abs b t' =>
         have hocc : (ntm.abs (F := F) (X := X) b t').occursIn x = true := by
@@ -680,7 +444,7 @@ lemma unifStep_fail_no_solution
         have hsize := ntm.alphaEquiv_size _ _ _ hc
         have hgt := ntm.size_subst_gt_var_of_nonmvar
           (ntm.abs (F := F) (X := X) b t') θ x hocc (by intro _ _ heq; cases heq)
-        rw [ntm.subst_mvar, ntm.size_permute] at hsize
+        rw [ntm.subst_mvar, ntmSize_permute] at hsize
         omega
     | fapp f ss =>
       cases t with
@@ -698,18 +462,19 @@ lemma unifStep_fail_no_solution
         have hsize := ntm.alphaEquiv_size _ _ _ hc
         have hgt := ntm.size_subst_gt_var_of_nonmvar
           (ntm.fapp (X := X) (𝔸 := 𝔸) f ss) θ x hocc (by intro _ _ heq; cases heq)
-        rw [ntm.subst_mvar (π := π) (y := x), ntm.size_permute] at hsize
+        rw [ntm.subst_mvar (π := π) (y := x), ntmSize_permute] at hsize
         omega
       | fapp g ts =>
         by_cases hfg : f = g ∧ ss.length = ts.length
         · simp [unifStep, hfg] at h
         · -- f ≠ g or |ss| ≠ |ts|.
-          simp [UnifConstraint.applySubst, UnifConstraint.toConstraint, Constraint.Entails,
-                alphaEquiv] at hc
+          simp only [Constraint.Entails, UnifConstraint.toConstraint, UnifConstraint.applySubst,
+                     ntm.subst_fapp, alphaEquiv, Bool.decide_and, Bool.decide_eq_true,
+                     Bool.and_eq_true, decide_eq_true_eq] at hc
           obtain ⟨hfeq, halist⟩ := hc
           subst hfeq
           have hlen := alphaEquivList_length_eq halist
-          simp at hlen
+          simp only [List.length_map] at hlen
           exact hfg ⟨rfl, hlen⟩
       | abs _ _ =>
         simp [UnifConstraint.applySubst, UnifConstraint.toConstraint, Constraint.Entails,
@@ -730,7 +495,7 @@ lemma unifStep_fail_no_solution
         have hsize := ntm.alphaEquiv_size _ _ _ hc
         have hgt := ntm.size_subst_gt_var_of_nonmvar
           (ntm.abs (F := F) (X := X) a s') θ x hocc (by intro _ _ heq; cases heq)
-        rw [ntm.subst_mvar (π := π) (y := x), ntm.size_permute] at hsize
+        rw [ntm.subst_mvar (π := π) (y := x), ntmSize_permute] at hsize
         omega
       | fapp _ _ =>
         simp [UnifConstraint.applySubst, UnifConstraint.toConstraint, Constraint.Entails,
@@ -748,9 +513,9 @@ lemma unify_le :
       (Δ : Context 𝔸 X) (θ : Subst F X 𝔸),
       unify Pr σ ds = some (ds', σ') →
       Solution.Satisfies Δ θ Pr →
-      Subst.absorbedBy Δ σ θ →
+      Subst.AbsorbedBy Δ σ θ →
       (∀ p ∈ ds, (Δ ⊢ p.1 # (ntm.mvar (F := F) [] p.2).subst θ) = true) →
-      Subst.absorbedBy Δ σ' θ ∧
+      Subst.AbsorbedBy Δ σ' θ ∧
       (∀ p ∈ ds', (Δ ⊢ p.1 # (ntm.mvar (F := F) [] p.2).subst θ) = true) := by
   intro Pr σ ds
   induction Pr, σ, ds using unify.induct with
@@ -788,7 +553,7 @@ lemma unify_none_no_solution :
     ∀ (Pr : UnifProblem F X 𝔸) (σ : Subst F X 𝔸) (ds : List (𝔸 × X)),
       unify Pr σ ds = none →
       ∀ (Δ : Context 𝔸 X) (θ : Subst F X 𝔸),
-        Subst.absorbedBy Δ σ θ → ¬ Solution.Satisfies Δ θ Pr := by
+        Subst.AbsorbedBy Δ σ θ → ¬ Solution.Satisfies Δ θ Pr := by
   intro Pr σ ds
   induction Pr, σ, ds using unify.induct with
   | case1 σ ds =>
@@ -818,7 +583,7 @@ lemma finalizeDeferred_le :
     ∀ (deferred : List (𝔸 × X)) (σ : Subst F X 𝔸)
       (Γ_init Γ : Context 𝔸 X) (Δ : Context 𝔸 X) (θ : Subst F X 𝔸),
       finalizeDeferred deferred σ Γ_init = some Γ →
-      Subst.absorbedBy Δ σ θ →
+      Subst.AbsorbedBy Δ σ θ →
       (∀ p ∈ deferred, (Δ ⊢ p.1 # (ntm.mvar (F := F) [] p.2).subst θ) = true) →
       Γ_init.EntailsUnder Δ θ = true →
       Γ.EntailsUnder Δ θ = true
@@ -835,7 +600,7 @@ lemma finalizeDeferred_le :
           have h_a_in : (a, x) ∈ (a, x) :: tl := List.mem_cons_self
           have hfresh_θ_x := hdef (a, x) h_a_in
           have habs_x := habs x
-          exact freshPreserves_alphaEquiv Δ a ((ntm.mvar (F := F) [] x).subst θ)
+          exact fresh_of_alphaEquiv Δ a ((ntm.mvar (F := F) [] x).subst θ)
             (((ntm.mvar (F := F) [] x).subst σ).subst θ)
             hfresh_θ_x (alphaEquiv_symm Δ _ _ habs_x)
         have hcs := simplifyFresh_subst_imp_entails Δ a θ
@@ -898,7 +663,7 @@ lemma finalizeDeferred_none_no_solution :
     ∀ (ds : List (𝔸 × X)) (σ : Subst F X 𝔸) (Γ_init : Context 𝔸 X),
       finalizeDeferred ds σ Γ_init = none →
       ∀ (Δ : Context 𝔸 X) (θ : Subst F X 𝔸),
-        Subst.absorbedBy Δ σ θ →
+        Subst.AbsorbedBy Δ σ θ →
         ¬ (∀ p ∈ ds, (Δ ⊢ p.1 # (ntm.mvar (F := F) [] p.2).subst θ) = true)
   | [], σ, Γ_init, h, Δ, θ, _, _ => by
       simp [finalizeDeferred] at h
@@ -908,7 +673,7 @@ lemma finalizeDeferred_none_no_solution :
       | none =>
           have hfresh_leaf := hdef (a, x) List.mem_cons_self
           have hfresh_σ : (Δ ⊢ a # ((ntm.mvar (F := F) [] x).subst σ).subst θ) = true :=
-            freshPreserves_alphaEquiv Δ a ((ntm.mvar (F := F) [] x).subst θ)
+            fresh_of_alphaEquiv Δ a ((ntm.mvar (F := F) [] x).subst θ)
               (((ntm.mvar (F := F) [] x).subst σ).subst θ)
               hfresh_leaf (alphaEquiv_symm Δ _ _ (habs x))
           have hnot := simplifyFresh_none_subst_not_fresh a
@@ -947,7 +712,7 @@ theorem UnifProblem.solve_principal
         simp only [Option.some.injEq, Prod.mk.injEq] at h
         obtain ⟨hΓeq, hσeq⟩ := h
         subst hΓeq; subst hσeq
-        have habs0 : Subst.absorbedBy Δ ([] : Subst F X 𝔸) θ :=
+        have habs0 : Subst.AbsorbedBy Δ ([] : Subst F X 𝔸) θ :=
           Subst.absorbedBy_nil Δ θ
         have hds0 : ∀ p ∈ ([] : List (𝔸 × X)),
             (Δ ⊢ p.1 # (ntm.mvar (F := F) [] p.2).subst θ) = true := by
@@ -981,7 +746,7 @@ theorem UnifProblem.solve_none_no_solution (Pr : UnifProblem F X 𝔸)
       simp only at h
       cases hf : finalizeDeferred ds σ_u ∅ with
       | none =>
-          have habs0 : Subst.absorbedBy Δ ([] : Subst F X 𝔸) θ := Subst.absorbedBy_nil Δ θ
+          have habs0 : Subst.AbsorbedBy Δ ([] : Subst F X 𝔸) θ := Subst.absorbedBy_nil Δ θ
           have hds0 : ∀ p ∈ ([] : List (𝔸 × X)),
               (Δ ⊢ p.1 # (ntm.mvar (F := F) [] p.2).subst θ) = true := by
             intro _ hp; cases hp

@@ -1,5 +1,18 @@
 import Nominal.Syntax.Problems.Basic
 
+/-!
+# Simplification of constraint problems
+
+## Main definitions
+
+* `Constraint.IsReduced`, `Problem.IsReduced`: every constraint has the form `a #? X`.
+
+## Main results
+
+* `simplify_isReduced`: `simplify` returns a reduced problem.
+* `simplify_sound`: if `simplify P = some Q`, then `Γ` entails `P` iff `Γ` entails `Q`.
+-/
+
 namespace Nominal
 
 open Core
@@ -192,10 +205,10 @@ mutual
         simp only [simplifyFresh] at h
         injection h with heq; subst heq
         simp only [fresh, Problem.Entails, List.mem_singleton, forall_eq,
-                   Constraint.Entails, List.reverse_nil, LPermApply_nil]
+                   Constraint.Entails, List.reverse_nil, LPerm.apply_nil]
     | .fapp _ ts, h => by
         simp only [simplifyFresh] at h
-        show (freshList Γ a ts) ↔ Problem.Entails Γ Q
+        change (freshList Γ a ts) ↔ Problem.Entails Γ Q
         exact simplifyFreshList_sound Γ a ts h
     | .abs b t', h => by
         simp only [simplifyFresh] at h
@@ -233,7 +246,7 @@ mutual
             injection h with heq; subst heq
             have ih₁ := simplifyFresh_sound Γ a t hf
             have ih₂ := simplifyFreshList_sound Γ a ts' hl
-            simp only [freshList, decide_eq_true_eq, Problem.Entails_append_iff]
+            simp only [freshList, decide_eq_true_eq, Problem.entails_append_iff]
             exact and_congr ih₁ ih₂
 end
 
@@ -255,8 +268,8 @@ mutual
         · intro hL c hc
           simp only [List.mem_map] at hc
           obtain ⟨n, hn, rfl⟩ := hc
-          show (Γ ⊢ n # ntm.mvar (F := F) [] x) = true
-          simp only [fresh, List.reverse_nil, LPermApply_nil, decide_eq_true_eq]
+          change (Γ ⊢ n # ntm.mvar (F := F) [] x) = true
+          simp only [fresh, List.reverse_nil, LPerm.apply_nil, decide_eq_true_eq]
           simp only [alphaEquiv, decide_eq_true_eq, true_and] at hL
           exact hL n ((mem_dsList_iff_mem_ds n π π').mp hn)
         · intro hR
@@ -266,8 +279,8 @@ mutual
               (dsList π π').map (fun n => Constraint.fresh n (ntm.mvar [] x)) :=
             List.mem_map.mpr ⟨n, (mem_dsList_iff_mem_ds n π π').mpr hn, rfl⟩
           have hE := hR _ hc
-          show (n, x) ∈ Γ
-          simp only [Constraint.Entails, fresh, List.reverse_nil, LPermApply_nil,
+          change (n, x) ∈ Γ
+          simp only [Constraint.Entails, fresh, List.reverse_nil, LPerm.apply_nil,
                      decide_eq_true_eq] at hE
           exact hE
     | .fapp f ls, .fapp g ss, h => by
@@ -281,7 +294,7 @@ mutual
         split_ifs at h with hab
         · subst hab
           simp only [alphaEquiv]
-          show (alphaEquiv Γ l s' = true) ↔ Problem.Entails Γ Q
+          change (alphaEquiv Γ l s' = true) ↔ Problem.Entails Γ Q
           exact simplifyAlpha_sound Γ l s' h
         · cases h₁ : simplifyAlpha (l.permute [(b, a)]) s' with
           | none => rw [h₁] at h; cases h
@@ -292,7 +305,7 @@ mutual
               rw [h₁, h₂] at h
               injection h with heq; subst heq
               simp only [alphaEquiv, if_neg hab, decide_eq_true_eq,
-                         Problem.Entails_append_iff]
+                         Problem.entails_append_iff]
               exact and_congr (simplifyAlpha_sound Γ _ _ h₁) (simplifyFresh_sound Γ b l h₂)
     | .atm _,    .mvar _ _, h | .atm _,    .fapp _ _, h | .atm _,    .abs _ _, h
     | .mvar _ _, .atm _,    h | .mvar _ _, .fapp _ _, h | .mvar _ _, .abs _ _, h
@@ -321,7 +334,7 @@ mutual
             injection h with heq; subst heq
             have ih₁ := simplifyAlpha_sound Γ l s h₁
             have ih₂ := simplifyAlphaList_sound Γ ls' ss' h₂
-            simp only [alphaEquivList, decide_eq_true_eq, Problem.Entails_append_iff]
+            simp only [alphaEquivList, decide_eq_true_eq, Problem.entails_append_iff]
             exact and_congr ih₁ ih₂
     | [], _ :: _, h => by simp [simplifyAlphaList] at h
     | _ :: _, [], h => by simp [simplifyAlphaList] at h
@@ -346,7 +359,7 @@ lemma simplify_sound (Γ : Context 𝔸 X) : ∀ (P : Problem F X 𝔸) {Q : Pro
           rw [h₁, h₂] at h
           injection h with heq; subst heq
           rw [show ((Constraint.fresh a t :: rest) : Problem F X 𝔸) = [.fresh a t] ++ rest from rfl]
-          rw [Problem.Entails_append_iff, Problem.Entails_append_iff]
+          rw [Problem.entails_append_iff, Problem.entails_append_iff]
           refine and_congr ?_ (simplify_sound Γ rest h₂)
           constructor
           · intro hP
@@ -367,7 +380,7 @@ lemma simplify_sound (Γ : Context 𝔸 X) : ∀ (P : Problem F X 𝔸) {Q : Pro
           rw [h₁, h₂] at h
           injection h with heq; subst heq
           rw [show ((Constraint.alpha s t :: rest) : Problem F X 𝔸) = [.alpha s t] ++ rest from rfl]
-          rw [Problem.Entails_append_iff, Problem.Entails_append_iff]
+          rw [Problem.entails_append_iff, Problem.entails_append_iff]
           refine and_congr ?_ (simplify_sound Γ rest h₂)
           constructor
           · intro hP

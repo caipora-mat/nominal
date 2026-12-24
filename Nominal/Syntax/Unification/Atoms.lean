@@ -120,7 +120,7 @@ mutual
       simp only [Constraint.toUnif, UnifConstraint.atoms, ntm.atoms, LPerm.atoms,
         Finset.mem_insert, Finset.notMem_empty, or_false] at hz
       subst hz
-      have := LPermApply_mem_insert_atoms π.reverse a
+      have := LPerm.apply_mem_insert_atoms π.reverse a
       rwa [LPerm.atoms_reverse] at this
     | .fapp _ ts, cs, h, c, hc => by
       simp only [simplifyFresh] at h
@@ -278,8 +278,8 @@ lemma unify_atoms {V : Finset 𝔸} :
     intro ds' σ' h hV hσ hds
     rw [unify, hctx] at h
     obtain ⟨b, π, rfl, rfl⟩ := unifStep_ctx_inv c rest σ a x hctx
-    have ha : LPermApply π.reverse b ∈ V := by
-      have h1 := LPermApply_mem_insert_atoms π.reverse b
+    have ha : LPerm.apply π.reverse b ∈ V := by
+      have h1 := LPerm.apply_mem_insert_atoms π.reverse b
       rw [LPerm.atoms_reverse] at h1
       exact hV _ List.mem_cons_self (by simpa [UnifConstraint.atoms, ntm.atoms] using h1)
     refine ih ds' σ' h (fun c' hc' => hV c' (List.mem_cons_of_mem _ hc')) hσ (fun p hp => ?_)

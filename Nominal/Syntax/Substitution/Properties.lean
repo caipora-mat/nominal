@@ -2,6 +2,21 @@ import Nominal.Syntax.Substitution.Basic
 import Nominal.Syntax.Problems.Basic
 import Nominal.Syntax.AlphaEquiv
 
+/-!
+# Substitution, freshness and α-equivalence
+
+## Main results
+
+* `ntm.subst_idempotent`: an idempotent substitution is idempotent on every term.
+* `ntm.fresh_subst`, `ntm.alphaEquiv_subst`, `Problem.entails_subst`: if `Γ'` entails `Γ` after
+  applying `σ`, then judgments under `Γ` hold under `Γ'` after applying `σ`.
+* `Subst.subst_eq_reduce`: removing trivial bindings `x ↦ x` does not change the action.
+* `ntm.alphaEquiv_subst_pointwise`: substitutions that agree up to `≈α` on every metavariable
+  agree on every term.
+* `fresh_subst_iff_simplifyFresh_entails`, `alphaEquivList_subst_iff_zip_entails`: a judgment
+  after substitution holds iff its simplified constraints hold.
+-/
+
 namespace Nominal
 
 open Core
@@ -38,11 +53,11 @@ mutual
       exact h
     | .mvar π y => 
       simp only [fresh, decide_eq_true_eq] at h
-      have hkey := hctx ⟨LPermApply π.reverse a, y⟩ h
-      simp at hkey
+      have hkey := hctx ⟨LPerm.apply π.reverse a, y⟩ h
+      simp only at hkey
       rw [ntm.subst_mvar]
-      conv_lhs => rw [show a = LPermApply π (LPermApply π.reverse a)
-                          from (LPermApply_reverse_right π a).symm]
+      conv_lhs => rw [show a = LPerm.apply π (LPerm.apply π.reverse a)
+                          from (LPerm.apply_reverse_right π a).symm]
       rw [← fresh_equivariance]
       exact hkey
     | .fapp f ts =>
@@ -51,7 +66,8 @@ mutual
 
     | .abs b t =>
       rw [ntm.subst_abs]
-      simp [fresh] at h ⊢
+      simp only [fresh, Bool.decide_or, Bool.decide_eq_true, Bool.or_eq_true,
+                 decide_eq_true_eq] at h ⊢
       rcases h with hab | ht
       · left; exact hab
       · right; exact ntm.fresh_subst Γ Γ' σ a t hctx ht
@@ -64,127 +80,12 @@ mutual
     match ts with
     | [] => simp [freshList]
     | hd :: tl =>
-      simp [List.map_cons, freshList] at h ⊢
+      simp only [freshList, Bool.decide_and, Bool.decide_eq_true, Bool.and_eq_true,
+                 List.map_cons] at h ⊢
       obtain ⟨hhd, htl⟩ := h
       exact ⟨ntm.fresh_subst Γ Γ' σ a hd hctx hhd,
              ntm.freshList_subst Γ Γ' σ a tl hctx htl⟩
 end
-
-mutual
-lemma ntm.alphaEquiv_of_perm_fresh (Γ : Context 𝔸 X) (π π' : LPerm 𝔸) (t : ntm F X 𝔸)
-    (h : ∀ n ∈ ds π π', (Γ ⊢ n # t) = true) :
-    (Γ ⊢ t.permute π ≈α t.permute π') = true := by
-  match t with
-  | .atm a =>
-    simp [permute, alphaEquiv, fresh] at h ⊢
-    by_contra hne
-    simp [ds] at h
-    push_neg at hne
-    by_cases hmem : a ∈ LPerm.atoms π ∪ LPerm.atoms π'
-    · simp at hmem
-      exact hne (h hmem)
-    · rw [Finset.mem_union, not_or] at hmem
-      exact hne ((LPermApply_not_mem_atoms π a hmem.1).trans
-               (LPermApply_not_mem_atoms π' a hmem.2).symm)
-  | .mvar σ x =>
-    simp only [ntm.permute, alphaEquiv, beq_self_eq_true, decide_eq_true_eq, true_and]
-    intro m hm
-    simp only [ds, Finset.mem_filter, Finset.mem_union] at hm
-    obtain ⟨_, hmne⟩ := hm
-    have hπn : LPermApply π (LPermApply σ m) ≠ LPermApply π' (LPermApply σ m) := by
-      rw [← LPermApply_append, ← LPermApply_append]; exact hmne
-    have hnds : LPermApply σ m ∈ ds π π' := by
-      simp only [ds, Finset.mem_filter, Finset.mem_union]
-      refine ⟨?_, hπn⟩
-      by_contra hnat
-      rw [not_or] at hnat
-      exact hπn ((LPermApply_not_mem_atoms π _ hnat.1).trans
-                 (LPermApply_not_mem_atoms π' _ hnat.2).symm)
-    have hh := h _ hnds
-    simp only [fresh, LPermApply_reverse_left] at hh
-    exact of_decide_eq_true hh
-  | .fapp f ts =>
-    simp only [ntm.permute, alphaEquiv, beq_self_eq_true, decide_eq_true_eq, true_and]
-    exact ntm.alphaEquivList_of_perm_fresh Γ π π' ts (fun n hn => by
-      have := h n hn; simpa only [fresh] using this)
-  | .abs a t' =>
-    simp only [ntm.permute, alphaEquiv]
-    by_cases hpa : LPermApply π a = LPermApply π' a
-    · rw [if_pos hpa]
-      apply ntm.alphaEquiv_of_perm_fresh
-      intro n hn
-      have hh := h n hn
-      simp only [fresh, Bool.or_eq_true, decide_eq_true_eq] at hh
-      rcases hh with rfl | hh
-      · exfalso; simp only [ds, Finset.mem_filter] at hn; exact hn.2 hpa
-      · exact hh
-    · rw [if_neg hpa, decide_eq_true_eq]
-      refine ⟨?_, ?_⟩
-      · -- Part 1: alphaEquiv (permute swap ∘ permute π) (permute π') via recursion.
-        rw [ntm.permute_append]
-        apply ntm.alphaEquiv_of_perm_fresh
-        intro n hn
-        have hnne : LPermApply (π ++ [(LPermApply π' a, LPermApply π a)]) n
-            ≠ LPermApply π' n := by
-          simp only [ds, Finset.mem_filter] at hn; exact hn.2
-        rw [LPermApply_append, LPermApply_singleton] at hnne
-        have hna : n ≠ a := by
-          rintro rfl
-          exact hnne (by rw [swapApply_right])
-        have hpn : LPermApply π n ≠ LPermApply π' n := by
-          by_cases hp1 : LPermApply π n = LPermApply π' a
-          · rw [hp1]; intro heq; exact hna (LPermApply_injective π' heq).symm
-          · have hp2 : LPermApply π n ≠ LPermApply π a := fun heq =>
-              hna (LPermApply_injective π heq)
-            rwa [swapApply_other _ _ _ hp1 hp2] at hnne
-        have hnds : n ∈ ds π π' := by
-          simp only [ds, Finset.mem_filter, Finset.mem_union]
-          refine ⟨?_, hpn⟩
-          by_contra hc; rw [not_or] at hc
-          exact hpn ((LPermApply_not_mem_atoms π n hc.1).trans
-                     (LPermApply_not_mem_atoms π' n hc.2).symm)
-        have hf := h n hnds
-        simp only [fresh, Bool.or_eq_true, decide_eq_true_eq] at hf
-        rcases hf with rfl | hf
-        · exact absurd rfl hna
-        · exact hf
-      · -- Part 2: π'·a is fresh for t'.permute π, via the witness c = π⁻¹·(π'·a).
-        have hc : LPermApply π.reverse (LPermApply π' a) ≠ a := by
-          intro heq
-          apply hpa
-          have h2 := congrArg (LPermApply π) heq
-          rw [LPermApply_reverse_right] at h2
-          exact h2.symm
-        have hπc : LPermApply π (LPermApply π.reverse (LPermApply π' a)) = LPermApply π' a :=
-          LPermApply_reverse_right π _
-        have hpc : LPermApply π (LPermApply π.reverse (LPermApply π' a))
-            ≠ LPermApply π' (LPermApply π.reverse (LPermApply π' a)) := by
-          rw [hπc]; intro heq; exact hc (LPermApply_injective π' heq).symm
-        have hcds : LPermApply π.reverse (LPermApply π' a) ∈ ds π π' := by
-          simp only [ds, Finset.mem_filter, Finset.mem_union]
-          refine ⟨?_, hpc⟩
-          by_contra hcc; rw [not_or] at hcc
-          exact hpc ((LPermApply_not_mem_atoms π _ hcc.1).trans
-                     (LPermApply_not_mem_atoms π' _ hcc.2).symm)
-        have hf := h _ hcds
-        simp only [fresh, Bool.or_eq_true, decide_eq_true_eq] at hf
-        rcases hf with hca | hf
-        · exact absurd hca hc
-        · rw [fresh_equivariance Γ _ t' π, hπc] at hf
-          exact hf
-
-lemma ntm.alphaEquivList_of_perm_fresh (Γ : Context 𝔸 X) (π π' : LPerm 𝔸) :
-    ∀ (ts : List (ntm F X 𝔸)), (∀ n ∈ ds π π', freshList Γ n ts = true) →
-      alphaEquivList Γ (ts.map (·.permute π)) (ts.map (·.permute π')) = true
-  | [], _ => by simp [alphaEquivList]
-  | t :: ts', h => by
-      simp only [List.map_cons, alphaEquivList, decide_eq_true_eq]
-      refine ⟨ntm.alphaEquiv_of_perm_fresh Γ π π' t (fun n hn => ?_),
-              ntm.alphaEquivList_of_perm_fresh Γ π π' ts' (fun n hn => ?_)⟩
-      · have := h n hn; simp only [freshList, decide_eq_true_eq] at this; exact this.1
-      · have := h n hn; simp only [freshList, decide_eq_true_eq] at this; exact this.2
-end
-
 
 mutual
   /-- Lemma 22(b): alpha-equivalence preserved by substitution. -/
@@ -194,28 +95,29 @@ mutual
       (Γ' ⊢ s.subst σ ≈α t.subst σ) = true := by
     match s, t with
     | .atm a, .atm b =>
-      simp [ntm.subst_atm, alphaEquiv] at h ⊢
+      simp only [alphaEquiv, decide_eq_true_eq, subst_atm] at h ⊢
       exact h
     | .mvar π x, .mvar π' y =>
       simp only [alphaEquiv, Bool.decide_and, Bool.and_eq_true, decide_eq_true_eq] at h
       obtain ⟨hxy, hds⟩ := h
       subst hxy
       rw [ntm.subst_mvar π, ntm.subst_mvar π']
-      apply ntm.alphaEquiv_of_perm_fresh
+      apply alphaEquiv_invariance_mp
       intro n hn
       exact hctx ⟨n, x⟩ (hds n hn)
     | .fapp f ss, .fapp g ts =>
-      simp [alphaEquiv] at h
+      simp only [alphaEquiv, Bool.decide_and, Bool.decide_eq_true, Bool.and_eq_true,
+                 decide_eq_true_eq] at h
       obtain ⟨hfg, hlist⟩ := h
       subst hfg
-      simp [ntm.subst_fapp, alphaEquiv]
+      simp only [subst_fapp, alphaEquiv, true_and, Bool.decide_eq_true]
       exact ntm.alphaEquivList_subst Γ Γ' σ ss ts hctx hlist
     | .abs a s', .abs b t' =>
       simp only [ntm.subst_abs, alphaEquiv] at h ⊢
       by_cases hab : a = b
       · simp only [if_pos hab] at h ⊢
         exact ntm.alphaEquiv_subst Γ Γ' σ s' t' hctx h
-      · simp [if_neg hab] at h ⊢
+      · simp only [Bool.decide_and, Bool.decide_eq_true, if_neg hab, Bool.and_eq_true] at h ⊢
         obtain ⟨haα, hbs⟩ := h
         refine ⟨?_, ntm.fresh_subst Γ Γ' σ b s' hctx hbs⟩
         have := ntm.alphaEquiv_subst Γ Γ' σ (s'.permute [(b, a)]) t' hctx haα
@@ -236,7 +138,8 @@ mutual
     | [], [] => simp [alphaEquivList]
     | [], _ :: _ | _ :: _, [] => simp [alphaEquivList] at h
     | s :: ss', t :: ts' =>
-      simp [List.map_cons, alphaEquivList] at h ⊢
+      simp only [alphaEquivList, Bool.decide_and, Bool.decide_eq_true, Bool.and_eq_true,
+                 List.map_cons] at h ⊢
       obtain ⟨hst, hsts⟩ := h
       exact ⟨ntm.alphaEquiv_subst Γ Γ' σ s t hctx hst,
              ntm.alphaEquivList_subst Γ Γ' σ ss' ts' hctx hsts⟩
@@ -250,23 +153,24 @@ lemma Problem.entails_subst (Γ Γ' : Context 𝔸 X) (σ : Subst F X 𝔸) (P :
   match P with
   | [] => simp [applySubst, Entails]
   | P :: Ps =>
-    simp [applySubst, Entails] at h ⊢ 
+    simp only [Entails, List.mem_cons, forall_eq_or_imp, applySubst, List.map_cons, List.mem_map,
+               forall_exists_index, and_imp, forall_apply_eq_imp_iff₂] at h ⊢
     obtain ⟨hP, hPs⟩ := h
     refine ⟨?_, fun c hc => ?_⟩
     · cases P with
       | fresh a t =>
-        simp [Constraint.Entails, Constraint.applySubst] at hP ⊢
+        simp only [Constraint.Entails, Constraint.applySubst] at hP ⊢
         exact ntm.fresh_subst Γ Γ' σ a t hctx hP
       | alpha s t =>
-        simp [Constraint.Entails, Constraint.applySubst] at hP ⊢
+        simp only [Constraint.Entails, Constraint.applySubst] at hP ⊢
         exact ntm.alphaEquiv_subst Γ Γ' σ s t hctx hP
     · have hc' := hPs c hc
       cases c with
       | fresh a t =>
-        simp [Constraint.Entails, Constraint.applySubst] at hc' ⊢
+        simp only [Constraint.Entails, Constraint.applySubst] at hc' ⊢
         exact ntm.fresh_subst Γ Γ' σ a t hctx hc'
       | alpha s t =>
-        simp [Constraint.Entails, Constraint.applySubst] at hc' ⊢
+        simp only [Constraint.Entails, Constraint.applySubst] at hc' ⊢
         exact ntm.alphaEquiv_subst Γ Γ' σ s t hctx hc'
 
 @[simp] lemma Subst.dom_normalize (σ : Subst F X 𝔸) :
@@ -405,25 +309,6 @@ lemma Subst.subst_eq_reduce (θ : Subst F X 𝔸) :
 
 /-! ### α-equivalence and substitution -/
 
-/-- π.reverse ++ π acts as identity on atoms, so permuting a term by it gives
-    an α-equivalent term. -/
-lemma ntm.alphaEquiv_permute_reverse_permute_self (Γ : Context 𝔸 X)
-    (t : ntm F X 𝔸) (π : LPerm 𝔸) :
-    (Γ ⊢ (t.permute π.reverse).permute π ≈α t) = true := by
-  have h1 : (t.permute π.reverse).permute π = t.permute (π.reverse ++ π) :=
-    ntm.permute_append t π.reverse π
-  rw [h1]
-  have h2 : t = t.permute [] := (ntm.permute_nil t).symm
-  rw (config := { occs := .pos [2] }) [h2]
-  apply ntm.alphaEquiv_of_perm_fresh
-  intro n hn
-  exfalso
-  simp only [ds, Finset.mem_filter] at hn
-  obtain ⟨_, hne⟩ := hn
-  apply hne
-  rw [LPermApply_append, LPermApply_reverse_right]
-  rfl
-
 mutual
   /-- If `u.subst θ ≈α (.mvar [] x).subst θ` in Δ, then for any term `t`,
       applying `[(x, u)]` before `θ` gives an α-equivalent result to `θ` alone. -/
@@ -447,7 +332,7 @@ mutual
                    true_and, List.map_map]
         exact alphaEquivList_applyOne_subst Δ θ x u hu ts
     | .abs a t' => by
-        simp only [ntm.applyOne, ntm.subst_abs, alphaEquiv, if_pos rfl]
+        simp only [ntm.applyOne, ntm.subst_abs, alphaEquiv]
         exact alphaEquiv_applyOne_subst Δ θ x u hu t'
 
   lemma alphaEquivList_applyOne_subst (Δ : Context 𝔸 X) (θ : Subst F X 𝔸)
@@ -493,12 +378,219 @@ mutual
                ntm.alphaEquivList_subst_pointwise Δ ρ₁ ρ₂ h ts'⟩
 end
 
-/-- Applying `π` then `π.reverse` is α-equivalent to identity. -/
-lemma ntm.alphaEquiv_permute_permute_reverse_self (Γ : Context 𝔸 X)
-    (t : ntm F X 𝔸) (π : LPerm 𝔸) :
-    (Γ ⊢ (t.permute π).permute π.reverse ≈α t) = true := by
-  have := ntm.alphaEquiv_permute_reverse_permute_self Γ t π.reverse
-  rw [List.reverse_reverse] at this
-  exact this
+/-! ### Entailment of simplified constraints under substitution -/
+
+/-- Pairwise entailment on `ss.zip ts` (substituted form) gives `alphaEquivList`
+    on the substituted lists. -/
+lemma alphaEquivList_of_zip_subst_entails (Γ : Context 𝔸 X) (σ : Subst F X 𝔸) :
+    ∀ (ss ts : List (ntm F X 𝔸)),
+      ss.length = ts.length →
+      Problem.Entails Γ
+        ((ss.zip ts).map (fun p => Constraint.alpha (p.1.subst σ) (p.2.subst σ))) →
+      alphaEquivList Γ (ss.map (·.subst σ)) (ts.map (·.subst σ)) = true
+  | [], [], _, _ => by simp [alphaEquivList]
+  | [], _ :: _, hlen, _ => by simp at hlen
+  | _ :: _, [], hlen, _ => by simp at hlen
+  | s :: ss', t :: ts', hlen, hzip => by
+    simp only [List.zip_cons_cons, List.map_cons, Problem.entails_cons] at hzip
+    obtain ⟨hst, htail⟩ := hzip
+    simp only [Constraint.Entails] at hst
+    simp only [List.map_cons, alphaEquivList, hst, true_and,
+               decide_eq_true_eq]
+    simp only [List.length_cons, Nat.add_right_cancel_iff] at hlen
+    exact alphaEquivList_of_zip_subst_entails Γ σ ss' ts' hlen htail
+
+
+mutual
+  /-- If `simplifyFresh a t = some cs` and the substituted leaves are entailed
+      by Γ, then `Γ ⊢ a # t.subst τ`. -/
+  lemma fresh_subst_of_simplifyFresh_entails (Γ : Context 𝔸 X) (a : 𝔸)
+      (τ : Subst F X 𝔸) :
+      ∀ (t : ntm F X 𝔸) (cs : Problem F X 𝔸),
+        simplifyFresh a t = some cs →
+        Problem.Entails Γ (cs.applySubst τ) →
+        (Γ ⊢ a # t.subst τ) = true
+    | .atm b, cs, hs, _ => by
+      simp only [simplifyFresh] at hs
+      by_cases hab : a = b
+      · rw [if_pos hab] at hs; cases hs
+      · rw [if_neg hab] at hs
+        simp [ntm.subst_atm, fresh_atm, hab]
+    | .mvar π x, cs, hs, hcs => by
+      simp only [simplifyFresh] at hs
+      injection hs with hcs_eq
+      subst hcs_eq
+      rw [ntm.subst_mvar]
+      rw [show a = LPerm.apply π (LPerm.apply π.reverse a)
+            from (LPerm.apply_reverse_right π a).symm]
+      rw [← fresh_equivariance]
+      have hmem : Constraint.fresh (LPerm.apply π.reverse a)
+          ((ntm.mvar (F := F) [] x).subst τ) ∈
+          Problem.applySubst
+            [Constraint.fresh (LPerm.apply π.reverse a)
+              ((ntm.mvar (F := F) [] x : ntm F X 𝔸))] τ := by
+        simp [Problem.applySubst, Constraint.applySubst]
+      have := hcs _ hmem
+      simp only [Constraint.Entails] at this
+      exact this
+    | .fapp _ ts, cs, hs, hcs => by
+      simp only [simplifyFresh] at hs
+      simp only [ntm.subst_fapp, fresh]
+      exact freshList_subst_of_simplifyFreshList_entails Γ a τ ts cs hs hcs
+    | .abs b t', cs, hs, hcs => by
+      simp only [simplifyFresh] at hs
+      split_ifs at hs with hab
+      · simp [ntm.subst_abs, fresh, hab]
+      · simp only [ntm.subst_abs, fresh, Bool.decide_or, Bool.decide_eq_true, Bool.or_eq_true,
+                   decide_eq_true_eq]
+        right
+        exact fresh_subst_of_simplifyFresh_entails Γ a τ t' cs hs hcs
+
+  lemma freshList_subst_of_simplifyFreshList_entails (Γ : Context 𝔸 X) (a : 𝔸)
+      (τ : Subst F X 𝔸) :
+      ∀ (ts : List (ntm F X 𝔸)) (cs : Problem F X 𝔸),
+        simplifyFreshList a ts = some cs →
+        Problem.Entails Γ (cs.applySubst τ) →
+        freshList Γ a (ts.map (·.subst τ)) = true
+    | [], cs, hs, _ => by
+      simp only [simplifyFreshList] at hs
+      injection hs with hcs_eq
+      subst hcs_eq
+      simp [freshList]
+    | t :: ts', cs, hs, hcs => by
+      simp only [simplifyFreshList] at hs
+      cases hf : simplifyFresh a t with
+      | none => rw [hf] at hs; cases hs
+      | some cs₁ =>
+        cases hg : simplifyFreshList a ts' with
+        | none => rw [hf, hg] at hs; cases hs
+        | some cs₂ =>
+          rw [hf, hg] at hs
+          injection hs with hcs_eq
+          subst hcs_eq
+          have hcs' : Problem.Entails Γ (cs₁.applySubst τ) ∧
+                      Problem.Entails Γ (cs₂.applySubst τ) := by
+            rw [show (cs₁ ++ cs₂).applySubst τ = cs₁.applySubst τ ++ cs₂.applySubst τ from by
+                  simp [Problem.applySubst, List.map_append],
+                Problem.entails_append_iff] at hcs
+            exact hcs
+          simp only [List.map_cons, freshList, Bool.decide_and, Bool.decide_eq_true,
+                     Bool.and_eq_true]
+          refine ⟨?_, ?_⟩
+          · exact fresh_subst_of_simplifyFresh_entails Γ a τ t cs₁ hf hcs'.1
+          · exact freshList_subst_of_simplifyFreshList_entails Γ a τ ts' cs₂ hg hcs'.2
+end
+
+mutual
+  /-- Converse of `fresh_subst_of_simplifyFresh_entails`.
+      If `simplifyFresh a t = some cs` and `Γ ⊢ a # t.subst τ`, then every
+      constraint in `cs.applySubst τ` is entailed by `Γ`. -/
+  lemma simplifyFresh_subst_imp_entails (Γ : Context 𝔸 X) (a : 𝔸) (τ : Subst F X 𝔸) :
+      ∀ (t : ntm F X 𝔸) (cs : Problem F X 𝔸),
+        simplifyFresh a t = some cs →
+        (Γ ⊢ a # t.subst τ) = true →
+        Problem.Entails Γ (cs.applySubst τ)
+    | .atm b, cs, hs, _ => by
+        simp only [simplifyFresh] at hs
+        by_cases hab : a = b
+        · rw [if_pos hab] at hs; cases hs
+        · rw [if_neg hab] at hs
+          injection hs with hs_eq; subst hs_eq
+          exact Problem.Entails.nil
+    | .mvar π x, cs, hs, hf => by
+        simp only [simplifyFresh] at hs
+        injection hs with hs_eq; subst hs_eq
+        intro c' hc'
+        simp only [Problem.applySubst, List.map_cons, List.map_nil,
+                   List.mem_cons, List.not_mem_nil, or_false] at hc'
+        subst hc'
+        simp only [Constraint.applySubst, Constraint.Entails]
+        rw [ntm.subst_mvar] at hf
+        rw [fresh_equivariance Γ (LPerm.apply π.reverse a)
+              ((ntm.mvar (F := F) [] x).subst τ) π,
+            LPerm.apply_reverse_right]
+        exact hf
+    | .abs b t', cs, hs, hf => by
+        simp only [simplifyFresh] at hs
+        split_ifs at hs with hab
+        · cases hs
+          simp [Problem.applySubst, Problem.Entails.nil]
+        · have hft : (Γ ⊢ a # t'.subst τ) = true := by
+            simp only [ntm.subst_abs, fresh] at hf
+            rw [decide_eq_true_eq] at hf
+            rcases hf with rfl | h
+            · exact absurd rfl hab
+            · exact h
+          exact simplifyFresh_subst_imp_entails Γ a τ t' cs hs hft
+    | .fapp f ts, cs, hs, hf => by
+        simp only [simplifyFresh] at hs
+        rw [ntm.subst_fapp] at hf
+        simp only [fresh] at hf
+        exact simplifyFreshList_subst_imp_entails Γ a τ ts cs hs hf
+
+  lemma simplifyFreshList_subst_imp_entails (Γ : Context 𝔸 X) (a : 𝔸) (τ : Subst F X 𝔸) :
+      ∀ (ts : List (ntm F X 𝔸)) (cs : Problem F X 𝔸),
+        simplifyFreshList a ts = some cs →
+        freshList Γ a (ts.map (·.subst τ)) = true →
+        Problem.Entails Γ (cs.applySubst τ)
+    | [], cs, hs, _ => by
+        simp only [simplifyFreshList] at hs; cases hs
+        simp [Problem.applySubst, Problem.Entails.nil]
+    | t :: ts', cs, hs, hfl => by
+        simp only [simplifyFreshList] at hs
+        cases hsf : simplifyFresh a t with
+        | none => rw [hsf] at hs; cases hs
+        | some cs₁ =>
+          rw [hsf] at hs
+          cases hsfl : simplifyFreshList a ts' with
+          | none => rw [hsfl] at hs; cases hs
+          | some cs₂ =>
+            rw [hsfl] at hs; cases hs
+            simp only [List.map_cons, freshList, decide_eq_true_eq] at hfl
+            obtain ⟨hft, hftail⟩ := hfl
+            have ih1 := simplifyFresh_subst_imp_entails Γ a τ t cs₁ hsf hft
+            have ih2 := simplifyFreshList_subst_imp_entails Γ a τ ts' cs₂ hsfl hftail
+            intro c' hc'
+            simp only [Problem.applySubst, List.map_append, List.mem_append] at hc'
+            rcases hc' with hc'' | hc''
+            · exact ih1 c' hc''
+            · exact ih2 c' hc''
+end
+
+/-- Converse of `alphaEquivList_of_zip_subst_entails`. -/
+lemma alphaEquivList_imp_zip_entails {Γ : Context 𝔸 X} {σ : Subst F X 𝔸} :
+    ∀ (ss ts : List (ntm F X 𝔸)),
+      ss.length = ts.length →
+      alphaEquivList Γ (ss.map (·.subst σ)) (ts.map (·.subst σ)) = true →
+      Problem.Entails Γ
+        ((ss.zip ts).map (fun p => Constraint.alpha (p.1.subst σ) (p.2.subst σ)))
+  | [], [], _, _ => Problem.Entails.nil
+  | [], _ :: _, hlen, _ => by simp at hlen
+  | _ :: _, [], hlen, _ => by simp at hlen
+  | s :: ss', t :: ts', hlen, halist => by
+      simp only [List.zip_cons_cons, List.map_cons]
+      simp only [List.map_cons, alphaEquivList, decide_eq_true_eq] at halist
+      obtain ⟨hst, htail⟩ := halist
+      rw [Problem.entails_cons]
+      refine ⟨?_, ?_⟩
+      · simp only [Constraint.Entails]; exact hst
+      · simp only [List.length_cons, Nat.add_right_cancel_iff] at hlen
+        exact alphaEquivList_imp_zip_entails ss' ts' hlen htail
+
+/-- `simplifyFresh` is exact under substitution: when it succeeds, `Γ ⊢ a # tτ` holds iff
+    `Γ` entails the simplified constraints after `τ`. -/
+lemma fresh_subst_iff_simplifyFresh_entails (Γ : Context 𝔸 X) (a : 𝔸) (τ : Subst F X 𝔸)
+    {t : ntm F X 𝔸} {cs : Problem F X 𝔸} (hs : simplifyFresh a t = some cs) :
+    (Γ ⊢ a # t.subst τ) = true ↔ Problem.Entails Γ (cs.applySubst τ) :=
+  ⟨simplifyFresh_subst_imp_entails Γ a τ t cs hs,
+    fresh_subst_of_simplifyFresh_entails Γ a τ t cs hs⟩
+
+/-- Pairwise α-equivalence of substituted lists is entailment of the zipped constraints. -/
+lemma alphaEquivList_subst_iff_zip_entails (Γ : Context 𝔸 X) (σ : Subst F X 𝔸)
+    {ss ts : List (ntm F X 𝔸)} (hlen : ss.length = ts.length) :
+    alphaEquivList Γ (ss.map (·.subst σ)) (ts.map (·.subst σ)) = true ↔
+      Problem.Entails Γ
+        ((ss.zip ts).map (fun p => Constraint.alpha (p.1.subst σ) (p.2.subst σ))) :=
+  ⟨alphaEquivList_imp_zip_entails ss ts hlen, alphaEquivList_of_zip_subst_entails Γ σ ss ts hlen⟩
 
 end Nominal

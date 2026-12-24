@@ -1,6 +1,19 @@
 import Nominal.Syntax.Terms
 import Nominal.Syntax.LPerm
 
+/-!
+# Freshness
+
+The freshness judgment `Γ ⊢ a # t`, computed by the `Bool`-valued `fresh`. A context `Γ` is a
+finite set of pairs `(a, X)`, each assuming that `a` is fresh for the metavariable `X`.
+
+## Main results
+
+* `fresh_equivariance`: `Γ ⊢ a # t` iff `Γ ⊢ π · a # π · t`.
+* `fresh_permute_ds_empty`: two permutations with `ds π π' = ∅` give the same freshness.
+* `fresh_mono`: freshness is monotone in the context.
+-/
+
 namespace Nominal
 
 open Core
@@ -15,7 +28,7 @@ mutual
   def fresh
     (Γ : Context 𝔸 X) (a : 𝔸) : ntm F X 𝔸 → Bool
     | ntm.atm b       => a ≠ b                            -- (#ab)
-    | ntm.mvar π x    => (LPermApply π.reverse a, x) ∈ Γ  -- (#X)
+    | ntm.mvar π x    => (LPerm.apply π.reverse a, x) ∈ Γ  -- (#X)
     | ntm.fapp _ ts   => freshList Γ a ts                 -- (#f)/(#tup)
     | ntm.abs b t     => a = b ∨ fresh Γ a t              -- (#absa)/(#absb)
 
@@ -33,10 +46,6 @@ lemma fresh_atm (Γ : Context 𝔸 X) (a b : 𝔸) :
     (Γ ⊢ a # ntm.atm (F := F) b) = (a ≠ b) := by
   simp [fresh]
 
-lemma fresh_abs_same (Γ : Context 𝔸 X) (a : 𝔸) (t : ntm F X 𝔸) :
-    (Γ ⊢ a # ntm.abs a t) = true := by
-  simp [fresh]
-
 lemma fresh_mvar_id (Γ : Context 𝔸 X) (a : 𝔸) (x : X) :
     (Γ ⊢ a # ntm.mvar (F := F) [] x) = ((a, x) ∈ Γ) := by
   simp [fresh]
@@ -45,18 +54,18 @@ mutual
   /-- Freshness is equivariant: permuting both the atom and the term preserves freshness. -/
   theorem fresh_equivariance (Γ : Context 𝔸 X) (a : 𝔸)
   (t : ntm F X 𝔸) (π : LPerm 𝔸) :
-  (Γ ⊢ a # t) = (Γ ⊢ LPermApply π a # t.permute π) := by
+  (Γ ⊢ a # t) = (Γ ⊢ LPerm.apply π a # t.permute π) := by
     match t with
     | ntm.atm b =>
       simp only [fresh, ntm.permute]
-      have h := (LPermApply_injective π).eq_iff (a := a) (b := b)
+      have h := (LPerm.apply_injective π).eq_iff (a := a) (b := b)
       simp [h]
 
     | ntm.mvar σ x =>
       simp only [fresh, ntm.permute]
       simp only [List.reverse_append]
-      simp only [LPermApply_append]
-      simp only [LPermApply_reverse_left]
+      simp only [LPerm.apply_append]
+      simp only [LPerm.apply_reverse_left]
     | ntm.fapp f ts =>
       simp only [fresh, ntm.permute]
       exact freshList_equivariance Γ a ts π
@@ -65,11 +74,11 @@ mutual
       simp only [fresh, ntm.permute]
       rw [fresh_equivariance Γ a t π]
       congr 1
-      simp [(LPermApply_injective π).eq_iff]
+      simp [(LPerm.apply_injective π).eq_iff]
 
   /-- Collects all atoms appearing in a list permutation. -/
   theorem freshList_equivariance (Γ : Context 𝔸 X) (a : 𝔸) (ts : List (ntm F X 𝔸)) (π : LPerm 𝔸) :
-      freshList Γ a ts = freshList Γ (LPermApply π a) (ts.map (ntm.permute π)) := by
+      freshList Γ a ts = freshList Γ (LPerm.apply π a) (ts.map (ntm.permute π)) := by
     match ts with
     | [] => simp [freshList]
     | t :: ts =>
@@ -88,11 +97,11 @@ mutual
     | ntm.atm b =>
       simp only [ntm.permute, fresh, ne_eq, decide_not, Bool.not_eq_eq_eq_not, Bool.not_not,
         decide_eq_decide]
-      rw [LPermApply_eq_of_ds_empty π π' h b]
+      rw [LPerm.apply_eq_of_ds_empty π π' h b]
 
     | ntm.mvar σ x =>
       simp only [ntm.permute, fresh, List.reverse_append, decide_eq_decide]
-      rw [LPermApply_append, LPermApply_append, LPermApply_reverse_eq_of_ds_empty π π' h]
+      rw [LPerm.apply_append, LPerm.apply_append, LPerm.apply_reverse_eq_of_ds_empty π π' h]
 
     | ntm.fapp f ts =>
       simp only [ntm.permute, fresh]
@@ -100,7 +109,7 @@ mutual
 
     | ntm.abs b t =>
       simp only [ntm.permute, fresh, Bool.decide_or, Bool.decide_eq_true]
-      rw [LPermApply_eq_of_ds_empty π π' h, fresh_permute_ds_empty Γ a t π π' h]
+      rw [LPerm.apply_eq_of_ds_empty π π' h, fresh_permute_ds_empty Γ a t π π' h]
 
   theorem freshList_permute_ds_empty (Γ : Context 𝔸 X) (a : 𝔸) (ts : List (ntm F X 𝔸))
       (π π' : LPerm 𝔸) (h : ds π π' = ∅) :
@@ -126,7 +135,8 @@ mutual
       simp only [fresh] at h ⊢
       exact freshList_mono hsub a ts h
     | ntm.abs b s =>
-      simp [fresh] at h ⊢
+      simp only [fresh, Bool.decide_or, Bool.decide_eq_true, Bool.or_eq_true,
+                 decide_eq_true_eq] at h ⊢
       rcases h with hab | hs
       · exact Or.inl hab
       · exact Or.inr (fresh_mono hsub a s hs)
@@ -137,7 +147,7 @@ mutual
     match ts with
     | [] => rfl
     | t :: ts' =>
-      simp [freshList] at h ⊢
+      simp only [freshList, Bool.decide_and, Bool.decide_eq_true, Bool.and_eq_true] at h ⊢
       obtain ⟨h1, h2⟩ := h
       exact ⟨fresh_mono hsub a t h1, freshList_mono hsub a ts' h2⟩
 end

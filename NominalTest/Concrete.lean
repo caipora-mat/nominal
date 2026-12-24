@@ -21,7 +21,7 @@ Inside `nom{ … }` (a term) and `nom[ … ]` (a unification problem):
   under the identity permutation;
 * `(a b)(c d)·X` — a suspension, with the permutation written in composition order:
   `(c d)` is applied first. It elaborates to the list `[("c", "d"), ("a", "b")]`, since
-  `LPermApply` applies the head of the list first, and prints back as written;
+  `LPerm.apply` applies the head of the list first, and prints back as written;
 * `f(t₁, …, tₙ)` — application of the function symbol `"f"` (no space before the
   parenthesis); `f()` is a constant;
 * `⟨a⟩t` — abstraction of the atom `a` in `t`;

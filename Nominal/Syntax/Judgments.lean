@@ -11,7 +11,7 @@ the lemmas needed to work with them without unfolding their definitions.
 ## Main results
 
 * `ntm.permute_atm`, `ntm.permute_mvar`, `ntm.permute_fapp`, `ntm.permute_abs` (and
-  `swapApply_other` as a `simp` lemma): `simp` computes the permutation action on terms.
+  `Swap.apply_other` as a `simp` lemma): `simp` computes the permutation action on terms.
 * Rule lemmas, one per inference rule, in `iff` form and tagged `@[simp]`:
   `fresh_atm_iff`, `fresh_mvar_iff`, `fresh_fapp_iff`, `fresh_abs_iff`,
   `alphaEquiv_atm_iff`, `alphaEquiv_mvar_iff`, `alphaEquiv_fapp_iff`,
@@ -41,7 +41,7 @@ variable {F X 𝔸 : Type*} [DecidableEq F] [DecidableEq X] [Name 𝔸]
 permutation down to the atoms and evaluate each swap. -/
 
 @[simp] lemma ntm.permute_atm (π : LPerm 𝔸) (a : 𝔸) :
-    (ntm.atm a : ntm F X 𝔸).permute π = .atm (LPermApply π a) := by
+    (ntm.atm a : ntm F X 𝔸).permute π = .atm (LPerm.apply π a) := by
   simp [ntm.permute]
 
 @[simp] lemma ntm.permute_mvar (π σ : LPerm 𝔸) (x : X) :
@@ -53,10 +53,10 @@ permutation down to the atoms and evaluate each swap. -/
   simp [ntm.permute]
 
 @[simp] lemma ntm.permute_abs (π : LPerm 𝔸) (a : 𝔸) (t : ntm F X 𝔸) :
-    (ntm.abs a t).permute π = .abs (LPermApply π a) (t.permute π) := by
+    (ntm.abs a t).permute π = .abs (LPerm.apply π a) (t.permute π) := by
   simp [ntm.permute]
 
-attribute [simp] swapApply_other
+attribute [simp] Swap.apply_other
 
 /-! ### Freshness rules -/
 
@@ -67,7 +67,7 @@ attribute [simp] swapApply_other
 
 /-- (#var) -/
 @[simp] lemma fresh_mvar_iff (Γ : Context 𝔸 X) (a : 𝔸) (π : LPerm 𝔸) (x : X) :
-    (Γ ⊢ a # ntm.mvar (F := F) π x) = true ↔ (LPermApply π.reverse a, x) ∈ Γ := by
+    (Γ ⊢ a # ntm.mvar (F := F) π x) = true ↔ (LPerm.apply π.reverse a, x) ∈ Γ := by
   simp [fresh]
 
 /-- `freshList` checks freshness for every element of the list. -/
@@ -185,7 +185,7 @@ Induction over the derivation of a judgment, one case per inference rule. Use as
 theorem fresh_induction {Γ : Context 𝔸 X} {a : 𝔸}
     {motive : (t : ntm F X 𝔸) → (Γ ⊢ a # t) = true → Prop}
     (atom : ∀ {b : 𝔸} (hb : a ≠ b), motive (.atm b) ((fresh_atm_iff Γ a b).mpr hb))
-    (var : ∀ {π : LPerm 𝔸} {x : X} (hx : (LPermApply π.reverse a, x) ∈ Γ),
+    (var : ∀ {π : LPerm 𝔸} {x : X} (hx : (LPerm.apply π.reverse a, x) ∈ Γ),
       motive (.mvar π x) ((fresh_mvar_iff Γ a π x).mpr hx))
     (abs1 : ∀ {t : ntm F X 𝔸}, motive (.abs a t) ((fresh_abs_iff Γ a a t).mpr (.inl rfl)))
     (abs2 : ∀ {b : 𝔸} {t : ntm F X 𝔸}, a ≠ b → ∀ (ht : (Γ ⊢ a # t) = true), motive t ht →

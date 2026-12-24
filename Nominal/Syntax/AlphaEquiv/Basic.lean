@@ -2,6 +2,14 @@ import Nominal.Syntax.Terms
 import Nominal.Syntax.LPerm
 import Nominal.Syntax.Freshness
 
+/-!
+# α-equivalence
+
+The α-equivalence judgment `Γ ⊢ s ≈α t`, computed by the `Bool`-valued `alphaEquiv` (with
+`alphaEquivList` for argument lists). Its properties are proved in the other files of
+`Nominal.Syntax.AlphaEquiv`.
+-/
+
 namespace Nominal
 
 open Core

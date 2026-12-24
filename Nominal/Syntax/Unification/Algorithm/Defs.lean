@@ -1,6 +1,20 @@
 import Nominal.Syntax.Unification.Basic
 import Nominal.Syntax.Problems.Basic
 
+/-!
+# One step of the unification algorithm
+
+`unifStep c rest σ` handles the head constraint `c` of the problem `c :: rest` under the current
+substitution `σ`. The result (`StepResult`) is one of:
+
+* `fail`: the constraint has no solution;
+* `ctx a X`: the constraint is a freshness constraint on a suspension, deferred as `a #? X`;
+* `next Pr' σ'`: the problem and the substitution after one rewrite.
+
+`UnifRule` lists the rewrite rules as an inductive relation, and `UnifRule.of_unifStep` shows
+that every `next` outcome is an instance of one of them.
+-/
+
 namespace Nominal
 
 open Core
@@ -23,7 +37,7 @@ def unifStep (c : UnifConstraint F X 𝔸) (rest : UnifProblem F X 𝔸) (σ : S
     StepResult F X 𝔸 :=
   match c with
   | .fresh b (.mvar π x) =>
-      .ctx (LPermApply π.reverse b) x
+      .ctx (LPerm.apply π.reverse b) x
   | .fresh a t =>
       match simplifyFresh a t with
       | none    => .fail

@@ -22,7 +22,7 @@ variable {F X 𝔸 : Type*} [DecidableEq F] [DecidableEq X] [Name 𝔸]
     `σ.comp [binding]` and `ε = [binding]` (via `subst_comp`).  (Under
     simultaneous substitution `σ_next` is not literally `σ ++ ε`, but it acts as
     the composition, which is what the soundness proof consumes.) -/
-lemma unifStep_σ_extends (c : UnifConstraint F X 𝔸) (rest : UnifProblem F X 𝔸)
+lemma unifStep_subst_extends (c : UnifConstraint F X 𝔸) (rest : UnifProblem F X 𝔸)
     (σ : Subst F X 𝔸) (Pr' : UnifProblem F X 𝔸) (σ_next : Subst F X 𝔸)
     (h : unifStep c rest σ = .next Pr' σ_next) :
     ∃ ε, ∀ t : ntm F X 𝔸, t.subst σ_next = (t.subst σ).subst ε := by
@@ -34,7 +34,7 @@ lemma unifStep_σ_extends (c : UnifConstraint F X 𝔸) (rest : UnifProblem F X 
 /-- `unify` extends σ at the level of the action: `t.subst σ' = (t.subst σ).subst τ`
     for some `τ` and every `t`.  (Action-level form of "σ' extends σ", the
     composition being `Subst.comp`.) -/
-lemma unify_σ_prefix : ∀ (Pr : UnifProblem F X 𝔸) (σ : Subst F X 𝔸) (ds : List (𝔸 × X)),
+lemma unify_subst_prefix : ∀ (Pr : UnifProblem F X 𝔸) (σ : Subst F X 𝔸) (ds : List (𝔸 × X)),
     ∀ (ds' : List (𝔸 × X)) (σ' : Subst F X 𝔸),
       unify Pr σ ds = some (ds', σ') →
       ∃ τ, ∀ t : ntm F X 𝔸, t.subst σ' = (t.subst σ).subst τ := by
@@ -54,7 +54,7 @@ lemma unify_σ_prefix : ∀ (Pr : UnifProblem F X 𝔸) (σ : Subst F X 𝔸) (d
   | case4 σ ds c rest Pr' σ_next hnext ih =>
     intro ds' σ' h
     rw [unify, hnext] at h
-    obtain ⟨ε1, hε1⟩ := unifStep_σ_extends c rest σ Pr' σ_next hnext
+    obtain ⟨ε1, hε1⟩ := unifStep_subst_extends c rest σ Pr' σ_next hnext
     obtain ⟨ε2, hε2⟩ := ih ds' σ' h
     exact ⟨ε1.comp ε2, fun t => by rw [hε2 t, hε1 t, ntm.subst_comp]⟩
 
@@ -86,27 +86,17 @@ def UnifProblem.allMetavars : UnifProblem F X 𝔸 → Finset X
     simp [UnifProblem.allMetavars_cons, ih, Finset.union_assoc]
 
 /-- `σ` is disjoint from `Pr`'s metavariables. -/
-def Subst.disjointPr (σ : Subst F X 𝔸) (Pr : UnifProblem F X 𝔸) : Prop :=
+def Subst.DisjointPr (σ : Subst F X 𝔸) (Pr : UnifProblem F X 𝔸) : Prop :=
   ∀ x ∈ UnifProblem.allMetavars Pr, x ∉ Subst.dom σ
 
 lemma Subst.disjointPr_cons {σ : Subst F X 𝔸} {c : UnifConstraint F X 𝔸}
-    {rest : UnifProblem F X 𝔸} (h : σ.disjointPr (c :: rest)) :
-    σ.disjointPr rest := by
+    {rest : UnifProblem F X 𝔸} (h : σ.DisjointPr (c :: rest)) :
+    σ.DisjointPr rest := by
   intro x hx; exact h x (by simp [hx])
-
-lemma Subst.disjointPr_cons_head {σ : Subst F X 𝔸} {c : UnifConstraint F X 𝔸}
-    {rest : UnifProblem F X 𝔸} (h : σ.disjointPr (c :: rest)) :
-    ∀ x ∈ c.metavars, x ∉ Subst.dom σ := by
-  intro x hx; exact h x (by simp [hx])
-
-lemma Subst.disjointPr_append {σ : Subst F X 𝔸} {Pr Pr' : UnifProblem F X 𝔸}
-    (h : σ.disjointPr (Pr ++ Pr')) :
-    σ.disjointPr Pr ∧ σ.disjointPr Pr' := by
-  refine ⟨?_, ?_⟩ <;> intro x hx <;> exact h x (by simp [hx])
 
 lemma Subst.disjointPr_append_of {σ : Subst F X 𝔸} {Pr Pr' : UnifProblem F X 𝔸}
-    (h1 : σ.disjointPr Pr) (h2 : σ.disjointPr Pr') :
-    σ.disjointPr (Pr ++ Pr') := by
+    (h1 : σ.DisjointPr Pr) (h2 : σ.DisjointPr Pr') :
+    σ.DisjointPr (Pr ++ Pr') := by
   intro x hx
   simp only [UnifProblem.allMetavars_append, Finset.mem_union] at hx
   rcases hx with hx | hx
@@ -115,24 +105,8 @@ lemma Subst.disjointPr_append_of {σ : Subst F X 𝔸} {Pr Pr' : UnifProblem F X
 
 lemma Subst.disjointPr_subset {σ : Subst F X 𝔸} {Pr Pr' : UnifProblem F X 𝔸}
     (h : UnifProblem.allMetavars Pr' ⊆ UnifProblem.allMetavars Pr)
-    (hdisj : σ.disjointPr Pr) : σ.disjointPr Pr' :=
+    (hdisj : σ.DisjointPr Pr) : σ.DisjointPr Pr' :=
   fun x hx => hdisj x (h hx)
-
-/-- Disjoint extends to `σ ++ [(x, u)]` if the added binding doesn't introduce
-    new dom-conflict with Pr's metavars (x ∉ allMetavars Pr). -/
-lemma Subst.disjointPr_append_singleton {σ : Subst F X 𝔸} {Pr : UnifProblem F X 𝔸}
-    {x : X} {u : ntm F X 𝔸}
-    (hdisj : σ.disjointPr Pr) (hx : x ∉ UnifProblem.allMetavars Pr) :
-    (σ ++ [(x, u)]).disjointPr Pr := by
-  intro y hy
-  have hy_dom : y ∉ Subst.dom σ := hdisj y hy
-  rw [Subst.dom_append, Subst.dom_singleton]
-  intro hmem
-  rcases Finset.mem_union.mp hmem with h | h
-  · exact hy_dom h
-  · rw [Finset.mem_singleton] at h
-    subst h
-    exact hx hy
 
 mutual
   lemma simplifyFresh_metavars_subset (a : 𝔸) :
@@ -166,7 +140,7 @@ mutual
       · rw [if_neg hab] at h
         intro x hx
         have := simplifyFresh_metavars_subset a t' cs h c hc x hx
-        simp [ntm.metavars]; exact this
+        simp only [ntm.metavars]; exact this
 
   lemma simplifyFreshList_metavars_subset (a : 𝔸) :
       ∀ (ts : List (ntm F X 𝔸)) (cs : Problem F X 𝔸),
@@ -188,10 +162,10 @@ mutual
           rcases List.mem_append.mp hc with hc | hc
           · intro x hx
             have := simplifyFresh_metavars_subset a t cs₁ hf c hc x hx
-            simp [ntmList.metavars]; left; exact this
+            simp only [ntmList.metavars, Finset.mem_union]; left; exact this
           · intro x hx
             have := simplifyFreshList_metavars_subset a ts' cs₂ hg c hc x hx
-            simp [ntmList.metavars]; right; exact this
+            simp only [ntmList.metavars, Finset.mem_union]; right; exact this
 end
 
 /-- Subset bound: metavars of a mapped-toUnif problem are bounded by the
@@ -217,7 +191,8 @@ mutual
       simp only [ntm.applyOne]
       by_cases hy : y = x
       · rw [if_pos hy, ntm.permute_metavars]
-        intro z hz; simp [Finset.mem_union]; right; exact hz
+        intro z hz
+        simp only [Finset.mem_union, Finset.mem_sdiff, Finset.mem_singleton]; right; exact hz
       · rw [if_neg hy]
         intro z hz
         simp only [ntm.metavars, Finset.mem_singleton] at hz
@@ -290,7 +265,7 @@ lemma UnifProblem.applySubst_singleton_metavars_subset (Pr : UnifProblem F X �
     UnifProblem.allMetavars (Pr.applySubst [(x, u)]) ⊆
       (UnifProblem.allMetavars Pr \ {x}) ∪ u.metavars := by
   induction Pr with
-  | nil => intro z hz; simp [UnifProblem.applySubst, UnifProblem.allMetavars] at hz
+  | nil => intro z hz; simp [UnifProblem.applySubst] at hz
   | cons c rest ih =>
     intro z hz
     simp only [UnifProblem.applySubst, List.map_cons,
@@ -342,22 +317,23 @@ lemma instantiation_invariant
     (σ : Subst F X 𝔸) (rest : UnifProblem F X 𝔸) (c : UnifConstraint F X 𝔸)
     (x : X) (u_perm : ntm F X 𝔸)
     (hσ : σ.IsIdempotent)
-    (hdisj : σ.disjointPr (c :: rest))
+    (hdisj : σ.DisjointPr (c :: rest))
     (hx_in_c : x ∈ c.metavars)
     (hu_perm_in_c : ∀ z ∈ u_perm.metavars, z ∈ c.metavars)
     (hocc : u_perm.occursIn x = false) :
     (σ.comp [(x, u_perm)]).IsIdempotent ∧
-    (σ.comp [(x, u_perm)]).disjointPr (rest.applySubst [(x, u_perm)]) := by
+    (σ.comp [(x, u_perm)]).DisjointPr (rest.applySubst [(x, u_perm)]) := by
   have hx_dom : x ∉ Subst.dom σ := by
     apply hdisj
-    simp [UnifProblem.allMetavars_cons]; left; exact hx_in_c
+    simp only [UnifProblem.allMetavars_cons, Finset.mem_union]; left; exact hx_in_c
   have hu_fixed : u_perm.subst σ = u_perm := by
     apply ntm.subst_of_disjoint_dom
     intro y hy
     rw [ntm.occursIn_false_iff_not_mem_metavars]
     intro hy_in
     have hy_c : y ∈ c.metavars := hu_perm_in_c y hy_in
-    exact hdisj y (by simp [UnifProblem.allMetavars_cons]; left; exact hy_c) hy
+    exact hdisj y
+      (by simp only [UnifProblem.allMetavars_cons, Finset.mem_union]; left; exact hy_c) hy
   refine ⟨Subst.IsIdempotent.comp_singleton hσ hu_fixed hocc, ?_⟩
   intro y hy
   have hperm := UnifProblem.applySubst_singleton_metavars_subset rest x u_perm hy
@@ -367,23 +343,25 @@ lemma instantiation_invariant
   simp only [Finset.mem_union, Finset.mem_singleton] at hmem
   rcases hperm with ⟨hy_rest, hy_ne⟩ | hy_perm
   · rcases hmem with hmem | hmem
-    · exact hdisj y (by simp [UnifProblem.allMetavars_cons]; right; exact hy_rest) hmem
+    · exact hdisj y
+        (by simp only [UnifProblem.allMetavars_cons, Finset.mem_union]; right; exact hy_rest) hmem
     · exact hy_ne hmem
   · rcases hmem with hmem | hmem
     · have hy_c : y ∈ c.metavars := hu_perm_in_c y hy_perm
-      exact hdisj y (by simp [UnifProblem.allMetavars_cons]; left; exact hy_c) hmem
+      exact hdisj y
+        (by simp only [UnifProblem.allMetavars_cons, Finset.mem_union]; left; exact hy_c) hmem
     · subst hmem
       rw [ntm.occursIn_false_iff_not_mem_metavars] at hocc
       exact hocc hy_perm
 
-/-- One unifStep preserves σ.IsIdempotent and σ.disjointPr (under invariant). -/
+/-- One unifStep preserves σ.IsIdempotent and σ.DisjointPr (under invariant). -/
 lemma unifStep_next_idempotent_and_disjoint
     (c : UnifConstraint F X 𝔸) (rest : UnifProblem F X 𝔸) (σ : Subst F X 𝔸)
     (Pr' : UnifProblem F X 𝔸) (σ_next : Subst F X 𝔸)
     (h : unifStep c rest σ = .next Pr' σ_next)
     (hσ : σ.IsIdempotent)
-    (hdisj : σ.disjointPr (c :: rest)) :
-    σ_next.IsIdempotent ∧ σ_next.disjointPr Pr' := by
+    (hdisj : σ.DisjointPr (c :: rest)) :
+    σ_next.IsIdempotent ∧ σ_next.DisjointPr Pr' := by
   cases UnifRule.of_unifStep h with
   | fresh a t cs ht hcs =>
     refine ⟨hσ, ?_⟩
@@ -467,7 +445,7 @@ lemma unifStep_next_idempotent_and_disjoint
 /-- Inversion of `.ctx`: only `.fresh _ (.mvar _ _)` produces it. -/
 lemma unifStep_ctx_inv (c : UnifConstraint F X 𝔸) (rest : UnifProblem F X 𝔸)
     (σ : Subst F X 𝔸) (a : 𝔸) (x : X) (h : unifStep c rest σ = .ctx a x) :
-    ∃ (b : 𝔸) (π : LPerm 𝔸), c = .fresh b (.mvar π x) ∧ a = LPermApply π.reverse b := by
+    ∃ (b : 𝔸) (π : LPerm 𝔸), c = .fresh b (.mvar π x) ∧ a = LPerm.apply π.reverse b := by
   cases c with
   | fresh b t =>
     cases t with

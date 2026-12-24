@@ -10,7 +10,7 @@ substitutions and unification results, so that they can be inspected with `#eval
 
 ## Conventions
 
-* A permutation `π : LPerm 𝔸` is printed in **composition order**. `LPermApply` applies the
+* A permutation `π : LPerm 𝔸` is printed in **composition order**. `LPerm.apply` applies the
   head of the list first, so `[(a, b), (b, c)]` is the permutation `(b c) ∘ (a b)` and is
   printed `(b c)(a b)`. The identity prints as the empty string.
 * Terms print as `a`, `X`, `(a b)·X`, `f(t₁, …, tₙ)` and `⟨a⟩t`; constants print as `f()`.
