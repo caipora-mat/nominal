@@ -35,6 +35,6 @@ mutual
 end
 
 /-- Alpha-equivalence judgment: `Γ ⊢ s ≈α t` means `s` and `t` are alpha-equivalent under context `Γ`. -/
-notation Γ " ⊢ " s " ≈α " t => alphaEquiv Γ s t
+scoped notation:50 Γ:51 " ⊢ " s:51 " ≈α " t:51 => alphaEquiv Γ s t
 
 end Nominal

@@ -4,7 +4,8 @@ import NominalTest.Concrete
 /-!
 # Tests for the judgment API
 
-Each `example` uses one part of `Nominal.Syntax.Judgments` the way a proof author would, so
+Each `example` uses one part of the judgment API (`Nominal.Syntax.Judgments`,
+`Nominal.Syntax.AlphaEquiv.Quotient`) the way a proof author would, so
 the file stops compiling if that part breaks.
 -/
 
@@ -38,11 +39,16 @@ example (Γ : Context 𝔸 X) (a b : 𝔸) (hab : a ≠ b) :
     (Γ ⊢ (.abs a (.atm a) : ntm F X 𝔸) ≈α .abs b (.atm b)) = true := by
   simp [hab, hab.symm]
 
-/-! ### `alphaSetoid`: α-equivalent terms are equal in the quotient -/
+/-! ### `AlphaTerm`: α-equivalent terms are equal, and permutations act as a group -/
 
 example (Γ : Context 𝔸 X) (s t : ntm F X 𝔸) :
-    Quotient.mk (alphaSetoid Γ) s = Quotient.mk (alphaSetoid Γ) t ↔ (Γ ⊢ s ≈α t) = true :=
-  Quotient.eq.trans (alphaSetoid_r Γ s t)
+    AlphaTerm.mk Γ s = AlphaTerm.mk Γ t ↔ (Γ ⊢ s ≈α t) = true :=
+  AlphaTerm.mk_eq_mk
+
+-- `π · (π⁻¹ · t) = t` on α-classes, by the group-action laws, as on paper.
+example (Γ : Context 𝔸 X) (t : ntm F X 𝔸) (π : LPerm 𝔸) :
+    AlphaTerm.mk Γ ((t.permute π.reverse).permute π) = AlphaTerm.mk Γ t := by
+  simp [AlphaTerm.mk_permute]
 
 /-! ### Rule induction: both judgments are preserved when the context grows -/
 
@@ -64,11 +70,20 @@ example (Γ Δ : Context 𝔸 X) (hΓΔ : Γ ⊆ Δ) (s t : ntm F X 𝔸)
   | abs2 hab _ hb ih => simpa [hab] using ⟨ih, fresh_mono hΓΔ _ _ hb⟩
   | app _ ih => simpa using ih.imp fun _ _ ⟨_, h⟩ => h
 
+/-! ### The judgments still parse with the nominal-sets namespace open -/
+
+section
+open Nominal.Set
+
+example (Γ : Context 𝔸 X) (a : 𝔸) (s t : ntm F X 𝔸) : Bool := (Γ ⊢ a # t) && (Γ ⊢ s ≈α t)
+
+end
+
 end Generic
 
 /-! ### Concrete terms -/
 
-example : Quotient.mk (alphaSetoid ∅) nom{⟨a⟩f(a)} = Quotient.mk (alphaSetoid ∅) nom{⟨b⟩f(b)} :=
-  Quotient.sound (show (∅ ⊢ nom{⟨a⟩f(a)} ≈α nom{⟨b⟩f(b)}) = true by simp)
+example : AlphaTerm.mk ∅ nom{⟨a⟩f(a)} = AlphaTerm.mk ∅ nom{⟨b⟩f(b)} :=
+  AlphaTerm.mk_eq_mk.mpr (by simp)
 
 end NominalTest

@@ -7,6 +7,10 @@ import Nominal.Syntax.AlphaEquiv.Basic
 rule-based presentation of the same relations as inductive predicates, one
 constructor per inference rule, and proves that each predicate holds exactly
 when the corresponding function returns `true` (reflection).
+
+The predicates live in the namespace `Derivation` (`Derivation.Fresh`, `Derivation.AlphaEq`,
+`Derivation.AlphaEqList`), apart from the freshness relation `Nominal.Set.Fresh` of nominal
+sets. The reflection lemmas are `fresh_iff_derivation` and `alphaEquiv_iff_derivation`.
 -/
 
 namespace Nominal
@@ -14,6 +18,8 @@ namespace Nominal
 open Core
 
 variable {F X 𝔸 : Type*} [DecidableEq F] [DecidableEq X] [Name 𝔸]
+
+namespace Derivation
 
 /-- Derivable freshness `Γ ⊢ a # t`, one constructor per freshness rule. -/
 inductive Fresh (Γ : Context 𝔸 X) (a : 𝔸) : ntm F X 𝔸 → Prop
@@ -56,9 +62,13 @@ mutual
         AlphaEq Γ s t → AlphaEqList Γ ss ts → AlphaEqList Γ (s :: ss) (t :: ts)
 end
 
+end Derivation
+
+open Derivation
+
 mutual
   /-- Reflection for freshness: the function `fresh` decides `Fresh`. -/
-  theorem fresh_iff_Fresh (Γ : Context 𝔸 X) (a : 𝔸) (t : ntm F X 𝔸) :
+  theorem fresh_iff_derivation (Γ : Context 𝔸 X) (a : 𝔸) (t : ntm F X 𝔸) :
       (Γ ⊢ a # t) = true ↔ Fresh Γ a t := by
     match t with
     | .atm b =>
@@ -73,13 +83,13 @@ mutual
       · intro h; cases h with | var h => exact h
     | .fapp f ts =>
       simp only [fresh]
-      rw [freshList_iff_Fresh Γ a ts]
+      rw [freshList_iff_derivation Γ a ts]
       constructor
       · exact Fresh.app
       · intro h; cases h with | app h => exact h
     | .abs b t =>
       simp only [fresh, Bool.decide_or, Bool.or_eq_true, decide_eq_true_eq]
-      rw [fresh_iff_Fresh Γ a t]
+      rw [fresh_iff_derivation Γ a t]
       constructor
       · rintro (rfl | h)
         · exact Fresh.abs1
@@ -91,19 +101,19 @@ mutual
         | abs1 => exact Or.inl rfl
         | abs2 _ h => exact Or.inr h
 
-  theorem freshList_iff_Fresh (Γ : Context 𝔸 X) (a : 𝔸) (ts : List (ntm F X 𝔸)) :
+  theorem freshList_iff_derivation (Γ : Context 𝔸 X) (a : 𝔸) (ts : List (ntm F X 𝔸)) :
       freshList Γ a ts = true ↔ ∀ t ∈ ts, Fresh Γ a t := by
     match ts with
     | [] => simp [freshList]
     | t :: ts =>
       simp only [freshList, Bool.decide_and, Bool.and_eq_true, decide_eq_true_eq,
         List.forall_mem_cons]
-      rw [fresh_iff_Fresh Γ a t, freshList_iff_Fresh Γ a ts]
+      rw [fresh_iff_derivation Γ a t, freshList_iff_derivation Γ a ts]
 end
 
 mutual
   /-- Reflection for α-equivalence: the function `alphaEquiv` decides `AlphaEq`. -/
-  theorem alphaEquiv_iff_AlphaEq (Γ : Context 𝔸 X) (s t : ntm F X 𝔸) :
+  theorem alphaEquiv_iff_derivation (Γ : Context 𝔸 X) (s t : ntm F X 𝔸) :
       (Γ ⊢ s ≈α t) = true ↔ AlphaEq Γ s t := by
     match s, t with
     | .atm a, .atm b =>
@@ -118,7 +128,7 @@ mutual
       · intro h; cases h with | var h => exact ⟨rfl, h⟩
     | .fapp f ss, .fapp g ts =>
       simp only [alphaEquiv, Bool.decide_and, Bool.and_eq_true, decide_eq_true_eq]
-      rw [alphaEquivList_iff_AlphaEqList Γ ss ts]
+      rw [alphaEquivList_iff_derivation Γ ss ts]
       constructor
       · rintro ⟨rfl, h⟩; exact AlphaEq.app h
       · intro h; cases h with | app h => exact ⟨rfl, h⟩
@@ -126,7 +136,7 @@ mutual
       by_cases hab : a = b
       · subst hab
         simp only [alphaEquiv, if_pos]
-        rw [alphaEquiv_iff_AlphaEq Γ s t]
+        rw [alphaEquiv_iff_derivation Γ s t]
         constructor
         · exact AlphaEq.abs1
         · intro h
@@ -135,7 +145,7 @@ mutual
           | abs2 hne _ _ => exact absurd rfl hne
       · simp only [alphaEquiv, if_neg hab, Bool.decide_and, Bool.and_eq_true,
           decide_eq_true_eq]
-        rw [alphaEquiv_iff_AlphaEq Γ (s.permute [(b, a)]) t, fresh_iff_Fresh]
+        rw [alphaEquiv_iff_derivation Γ (s.permute [(b, a)]) t, fresh_iff_derivation]
         constructor
         · rintro ⟨h₁, h₂⟩; exact AlphaEq.abs2 hab h₁ h₂
         · intro h
@@ -151,13 +161,13 @@ mutual
   termination_by ntmSize s
   decreasing_by all_goals simp [ntmSize, ntmSize_permute]
 
-  theorem alphaEquivList_iff_AlphaEqList (Γ : Context 𝔸 X) (ss ts : List (ntm F X 𝔸)) :
+  theorem alphaEquivList_iff_derivation (Γ : Context 𝔸 X) (ss ts : List (ntm F X 𝔸)) :
       alphaEquivList Γ ss ts = true ↔ AlphaEqList Γ ss ts := by
     match ss, ts with
     | [], [] => simp only [alphaEquivList, true_iff]; exact AlphaEqList.nil
     | s :: ss, t :: ts =>
       simp only [alphaEquivList, Bool.decide_and, Bool.and_eq_true, decide_eq_true_eq]
-      rw [alphaEquiv_iff_AlphaEq Γ s t, alphaEquivList_iff_AlphaEqList Γ ss ts]
+      rw [alphaEquiv_iff_derivation Γ s t, alphaEquivList_iff_derivation Γ ss ts]
       constructor
       · rintro ⟨h₁, h₂⟩; exact AlphaEqList.cons h₁ h₂
       · intro h; cases h with | cons h₁ h₂ => exact ⟨h₁, h₂⟩

@@ -413,35 +413,6 @@ theorem alphaEquiv_invariance (Γ : Context 𝔸 X) (s : ntm F X 𝔸) (π π' :
   · exact alphaEquiv_invariance_mp Γ s π π'
   · exact alphaEquiv_invariance_mpr Γ s π π'
 
-/-! ### A permutation followed by its inverse -/
-
-/-- π.reverse ++ π acts as identity on atoms, so permuting a term by it gives
-    an α-equivalent term. -/
-lemma ntm.alphaEquiv_permute_reverse_permute_self (Γ : Context 𝔸 X)
-    (t : ntm F X 𝔸) (π : LPerm 𝔸) :
-    (Γ ⊢ (t.permute π.reverse).permute π ≈α t) = true := by
-  have h1 : (t.permute π.reverse).permute π = t.permute (π.reverse ++ π) :=
-    ntm.permute_append t π.reverse π
-  rw [h1]
-  have h2 : t = t.permute [] := (ntm.permute_nil t).symm
-  rw (config := { occs := .pos [2] }) [h2]
-  apply alphaEquiv_invariance_mp
-  intro n hn
-  exfalso
-  simp only [ds, Finset.mem_filter] at hn
-  obtain ⟨_, hne⟩ := hn
-  apply hne
-  rw [LPerm.apply_append, LPerm.apply_reverse_right]
-  rfl
-
-/-- Applying `π` then `π.reverse` is α-equivalent to identity. -/
-lemma ntm.alphaEquiv_permute_permute_reverse_self (Γ : Context 𝔸 X)
-    (t : ntm F X 𝔸) (π : LPerm 𝔸) :
-    (Γ ⊢ (t.permute π).permute π.reverse ≈α t) = true := by
-  have := ntm.alphaEquiv_permute_reverse_permute_self Γ t π.reverse
-  rw [List.reverse_reverse] at this
-  exact this
-
 /-! ### α-equivalent terms have the same size -/
 
 mutual

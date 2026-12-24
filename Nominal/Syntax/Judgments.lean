@@ -17,7 +17,6 @@ the lemmas needed to work with them without unfolding their definitions.
   `alphaEquiv_atm_iff`, `alphaEquiv_mvar_iff`, `alphaEquiv_fapp_iff`,
   `alphaEquiv_abs_self_iff`, `alphaEquiv_abs_ne_iff`, and `= false` lemmas for terms with
   different head constructors.
-* `alphaEquiv_equivalence`, `alphaSetoid`: α-equivalence under `Γ` is an equivalence relation.
 * `fresh_induction`, `alphaEquiv_induction`: rule induction on a `Bool` hypothesis, one case
   per inference rule, through the inductive presentation in `Nominal.Syntax.Derivation`.
 * `alphaEquiv_mono`: α-equivalence is monotone in the context, like `fresh_mono`.
@@ -159,21 +158,6 @@ variable (Γ : Context 𝔸 X) (a b : 𝔸) (π : LPerm 𝔸) (x : X) (f : F)
 
 end Mismatch
 
-/-! ### α-equivalence is an equivalence relation -/
-
-/-- `Γ ⊢ · ≈α ·` is an equivalence relation, for every context `Γ`. -/
-theorem alphaEquiv_equivalence (Γ : Context 𝔸 X) :
-    Equivalence (fun s t : ntm F X 𝔸 => (Γ ⊢ s ≈α t) = true) :=
-  ⟨alphaEquiv_refl Γ, fun h => alphaEquiv_symm Γ _ _ h,
-    fun h₁ h₂ => alphaEquiv_trans Γ _ _ _ h₁ h₂⟩
-
-/-- The setoid of terms up to α-equivalence under `Γ`. -/
-def alphaSetoid (Γ : Context 𝔸 X) : Setoid (ntm F X 𝔸) :=
-  ⟨_, alphaEquiv_equivalence Γ⟩
-
-@[simp] lemma alphaSetoid_r (Γ : Context 𝔸 X) (s t : ntm F X 𝔸) :
-    (alphaSetoid Γ).r s t ↔ (Γ ⊢ s ≈α t) = true := Iff.rfl
-
 /-! ### Rule induction
 
 Induction over the derivation of a judgment, one case per inference rule. Use as
@@ -194,7 +178,7 @@ theorem fresh_induction {Γ : Context 𝔸 X} {a : 𝔸}
       (∀ t (ht : t ∈ ts), motive t (hts t ht)) →
       motive (.fapp f ts) ((fresh_fapp_iff Γ a f ts).mpr hts))
     (t : ntm F X 𝔸) (h : (Γ ⊢ a # t) = true) : motive t h := by
-  have key : ∀ t (hF : Fresh Γ a t), motive t ((fresh_iff_Fresh Γ a t).mpr hF) := by
+  have key : ∀ t (hF : Derivation.Fresh Γ a t), motive t ((fresh_iff_derivation Γ a t).mpr hF) := by
     intro t hF
     induction hF with
     | atom hb => exact atom hb
@@ -202,7 +186,7 @@ theorem fresh_induction {Γ : Context 𝔸 X} {a : 𝔸}
     | abs1 => exact abs1
     | abs2 hb _ ih => exact abs2 hb _ ih
     | app _ ih => exact app _ ih
-  exact key t ((fresh_iff_Fresh Γ a t).mp h)
+  exact key t ((fresh_iff_derivation Γ a t).mp h)
 
 /-- Rule induction for α-equivalence: cases `atom`, `var`, `abs1`, `abs2` and `app`. -/
 @[elab_as_elim]
@@ -222,18 +206,18 @@ theorem alphaEquiv_induction {Γ : Context 𝔸 X}
       List.Forall₂ (fun s t => ∃ h : (Γ ⊢ s ≈α t) = true, motive s t h) ss ts →
       motive (.fapp f ss) (.fapp f ts) ((alphaEquiv_fapp_iff Γ f f ss ts).mpr ⟨rfl, hss⟩))
     (s t : ntm F X 𝔸) (h : (Γ ⊢ s ≈α t) = true) : motive s t h := by
-  refine AlphaEq.rec
-    (motive_1 := fun s t hA => motive s t ((alphaEquiv_iff_AlphaEq Γ s t).mpr hA))
+  refine Derivation.AlphaEq.rec
+    (motive_1 := fun s t hA => motive s t ((alphaEquiv_iff_derivation Γ s t).mpr hA))
     (motive_2 := fun ss ts _ =>
       List.Forall₂ (fun s t => ∃ h : (Γ ⊢ s ≈α t) = true, motive s t h) ss ts)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ((alphaEquiv_iff_AlphaEq Γ s t).mp h)
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ((alphaEquiv_iff_derivation Γ s t).mp h)
   · exact atom
   · exact fun hx => var hx
   · exact fun _ ih => abs1 _ ih
-  · exact fun hab _ hb ih => abs2 hab _ ((fresh_iff_Fresh Γ _ _).mpr hb) ih
+  · exact fun hab _ hb ih => abs2 hab _ ((fresh_iff_derivation Γ _ _).mpr hb) ih
   · intro f ss ts hL ih
     exact app ((alphaEquivList_iff_forall₂ Γ ss ts).mp
-      ((alphaEquivList_iff_AlphaEqList Γ ss ts).mpr hL)) ih
+      ((alphaEquivList_iff_derivation Γ ss ts).mpr hL)) ih
   · exact List.Forall₂.nil
   · exact fun _ _ ih ihs => List.Forall₂.cons ⟨_, ih⟩ ihs
 

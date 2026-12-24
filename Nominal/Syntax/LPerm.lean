@@ -19,6 +19,9 @@ collects the atoms on which two lists disagree.
 * `LPerm.apply_append`, `LPerm.apply_reverse_left`, `LPerm.apply_reverse_right`: application
   respects concatenation, and `π.reverse` is the inverse of `π`.
 * `LPerm.apply_eq_iff_not_mem_ds`: `π` and `π'` agree on `a` iff `a ∉ ds π π'`.
+* `LPerm.toFinitePerm`, `LPerm.toFinitePerm_surjective`: a list of swaps denotes a finite
+  permutation, concatenation is composition, reverse is inverse, and every finite permutation
+  is denoted by some list.
 -/
 
 namespace Nominal
@@ -503,5 +506,81 @@ lemma LPerm.apply_mem_insert_atoms (π : LPerm 𝔸) (a : 𝔸) :
     rcases h1 with h1 | h1
     · rw [h1]; tauto
     · exact Or.inr (Or.inr h1)
+
+/-! ### List permutations as finite permutations -/
+
+section FinitePerm
+
+variable {𝔸 : Type*} [Name 𝔸]
+
+/-- The permutation of atoms a list of swaps denotes: the product of its swaps, head applied
+    first. -/
+def LPerm.toPerm : LPerm 𝔸 → Equiv.Perm 𝔸
+  | [] => 1
+  | (a, b) :: π => LPerm.toPerm π * Equiv.swap a b
+
+lemma LPerm.toPerm_apply (π : LPerm 𝔸) (a : 𝔸) : LPerm.toPerm π a = LPerm.apply π a := by
+  induction π generalizing a with
+  | nil => rfl
+  | cons s π ih =>
+    obtain ⟨b, c⟩ := s
+    rw [LPerm.toPerm, Equiv.Perm.mul_apply, ih, LPerm.apply_cons, Equiv.swap_apply_def]
+    rfl
+
+lemma LPerm.toPerm_append (π π' : LPerm 𝔸) :
+    LPerm.toPerm (π ++ π') = LPerm.toPerm π' * LPerm.toPerm π := by
+  ext a
+  simp only [LPerm.toPerm_apply, Equiv.Perm.mul_apply, LPerm.apply_append]
+
+lemma LPerm.toPerm_mem (π : LPerm 𝔸) : LPerm.toPerm π ∈ FinitePerm 𝔸 := by
+  induction π with
+  | nil => exact (FinitePerm 𝔸).one_mem
+  | cons s π ih => exact (FinitePerm 𝔸).mul_mem ih (FinitePerm.swap_finite s.1 s.2)
+
+/-- A list of swaps as a finite permutation. -/
+def LPerm.toFinitePerm (π : LPerm 𝔸) : FinitePerm 𝔸 := ⟨LPerm.toPerm π, LPerm.toPerm_mem π⟩
+
+@[simp] lemma LPerm.toFinitePerm_apply (π : LPerm 𝔸) (a : 𝔸) :
+    LPerm.toFinitePerm π a = LPerm.apply π a :=
+  LPerm.toPerm_apply π a
+
+lemma LPerm.toFinitePerm_eq_iff {π π' : LPerm 𝔸} :
+    LPerm.toFinitePerm π = LPerm.toFinitePerm π' ↔ ∀ a, LPerm.apply π a = LPerm.apply π' a := by
+  refine ⟨fun h a => ?_, fun h => FinitePerm.ext fun a => ?_⟩
+  · rw [← LPerm.toFinitePerm_apply, h, LPerm.toFinitePerm_apply]
+  · rw [LPerm.toFinitePerm_apply, LPerm.toFinitePerm_apply, h]
+
+@[simp] lemma LPerm.toFinitePerm_nil : LPerm.toFinitePerm ([] : LPerm 𝔸) = 1 := rfl
+
+/-- Concatenation is composition, the first list applied first. -/
+@[simp] lemma LPerm.toFinitePerm_append (π π' : LPerm 𝔸) :
+    LPerm.toFinitePerm (π ++ π') = LPerm.toFinitePerm π' * LPerm.toFinitePerm π :=
+  FinitePerm.ext fun a => by
+    simp only [LPerm.toFinitePerm_apply, FinitePerm.mul_apply, LPerm.apply_append]
+
+/-- Reversing a list inverts the permutation. -/
+@[simp] lemma LPerm.toFinitePerm_reverse (π : LPerm 𝔸) :
+    LPerm.toFinitePerm π.reverse = (LPerm.toFinitePerm π)⁻¹ := by
+  rw [eq_inv_iff_mul_eq_one, ← LPerm.toFinitePerm_append]
+  exact FinitePerm.ext fun a => by
+    rw [LPerm.toFinitePerm_apply, LPerm.apply_append, LPerm.apply_reverse_left]
+    rfl
+
+/-- Every finite permutation is denoted by some list of swaps. -/
+lemma LPerm.toFinitePerm_surjective : Function.Surjective (LPerm.toFinitePerm (𝔸 := 𝔸)) := by
+  intro ρ
+  obtain ⟨l, hl, hprod⟩ := FinitePerm.swap_factorization ρ
+  suffices h : ∃ π : LPerm 𝔸, LPerm.toPerm π = l.prod by
+    obtain ⟨π, hπ⟩ := h
+    exact ⟨π, FinitePerm.coe_injective (hπ.trans hprod)⟩
+  clear hprod
+  induction l with
+  | nil => exact ⟨[], rfl⟩
+  | cons σ l ih =>
+    obtain ⟨π, hπ⟩ := ih fun τ hτ => hl τ (List.mem_cons_of_mem _ hτ)
+    obtain ⟨x, y, _, rfl⟩ := hl σ List.mem_cons_self
+    exact ⟨π ++ [(x, y)], by rw [LPerm.toPerm_append, hπ, List.prod_cons]; simp [LPerm.toPerm]⟩
+
+end FinitePerm
 
 end Nominal

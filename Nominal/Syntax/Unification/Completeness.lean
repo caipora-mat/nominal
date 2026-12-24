@@ -44,12 +44,9 @@ lemma alphaEquiv_consistency_mvar_left
     (Δ : Context 𝔸 X) (θ : Subst F X 𝔸) (π : LPerm 𝔸) (x : X) (u : ntm F X 𝔸)
     (hc : (Δ ⊢ (ntm.mvar (F := F) π x).subst θ ≈α u.subst θ) = true) :
     (Δ ⊢ (u.permute π.reverse).subst θ ≈α (ntm.mvar (F := F) [] x).subst θ) = true := by
-  rw [ntm.subst_mvar] at hc
-  have hperm := alphaEquiv_permute_congr Δ _ _ π.reverse hc
-  rw [ntm.subst_permute]
-  have hself := ntm.alphaEquiv_permute_permute_reverse_self Δ
-    ((ntm.mvar (F := F) [] x).subst θ) π
-  exact alphaEquiv_trans Δ _ _ _ (alphaEquiv_symm Δ _ _ hperm) hself
+  rw [ntm.subst_mvar, ← AlphaTerm.mk_eq_mk, AlphaTerm.mk_permute] at hc
+  rw [ntm.subst_permute, ← AlphaTerm.mk_eq_mk, AlphaTerm.mk_permute, LPerm.toFinitePerm_reverse,
+    ← hc, inv_smul_smul]
 
 lemma alphaEquiv_consistency_mvar_right
     (Δ : Context 𝔸 X) (θ : Subst F X 𝔸) (π : LPerm 𝔸) (x : X) (u : ntm F X 𝔸)
@@ -89,8 +86,8 @@ lemma UnifConstraint.entails_applyOne_of_entails
                Constraint.Entails, ntm.subst_singleton] at *
     have hcongS := alphaEquiv_applyOne_subst Δ θ x u hu s
     have hcongT := alphaEquiv_applyOne_subst Δ θ x u hu t
-    exact alphaEquiv_trans Δ _ _ _
-      (alphaEquiv_trans Δ _ _ _ hcongS h) (alphaEquiv_symm Δ _ _ hcongT)
+    rw [← AlphaTerm.mk_eq_mk] at h hcongS hcongT ⊢
+    rw [hcongS, h, hcongT]
 
 /-- Lift of `UnifConstraint.entails_applyOne_of_entails` to `UnifProblem`. -/
 lemma UnifProblem.entails_applyOne_of_entails

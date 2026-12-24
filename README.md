@@ -42,7 +42,8 @@ Nominal/
     LPerm.lean            # permutations as lists of swaps; difference set ds(π, π')
     Terms.lean            # nominal terms (atoms, suspensions, n-ary applications, abstractions)
     Freshness.lean        # freshness Γ ⊢ a # t, as a Bool-valued function
-    AlphaEquiv/           # α-equivalence Γ ⊢ s ≈α t; equivalence; object-level equivariance
+    AlphaEquiv/           # α-equivalence Γ ⊢ s ≈α t; equivalence; object-level equivariance;
+                          #   terms up to α with permutations acting as a group
     Substitution/         # simultaneous substitution, composition, idempotence
     Problems/             # constraints, problems, entailment
     Relabel.lean          # meta-level renaming of atoms and metavariables (relabel)
@@ -63,7 +64,7 @@ Nominal/
       NominalSetVar.lean  # the same over metavariables, on the synonym ByVar
     Derivation.lean       # freshness and α-equivalence as inductive rules, with reflection
     Pretty.lean           # paper-style printing of terms, contexts, substitutions, results
-    Judgments.lean        # proof API: rule lemmas, α-setoid, rule induction
+    Judgments.lean        # proof API: rule lemmas, rule induction
 NominalTest.lean          # test suite, run by `lake test`
 NominalTest/
   Concrete.lean           # test helper: String instance, nom{…}, nom[…] and #unify
@@ -106,7 +107,8 @@ deferred obligations. The whole specification is executable.
 | Completeness (decision procedure) | `UnifProblem.solve_none_iff_no_solution` |
 | Principality (m.g.u.) | `UnifProblem.solve_principal`, `UnifProblem.solve_le_indep` |
 | ≈α is an equivalence | `alphaEquiv_refl`, `alphaEquiv_symm`, `alphaEquiv_trans` |
-| Judgment API (simp rules, setoid, rule induction) | `fresh_abs_iff`, `alphaEquiv_abs_ne_iff`, `alphaSetoid`, `fresh_induction`, `alphaEquiv_induction` |
+| Judgment API (simp rules, rule induction) | `fresh_abs_iff`, `alphaEquiv_abs_ne_iff`, `fresh_induction`, `alphaEquiv_induction` |
+| Terms up to α, permutations as a group action | `AlphaTerm`, `LPerm.toFinitePerm`, `AlphaTerm.mk_eq_mk`, `AlphaTerm.mk_permute` |
 | Equivariance (atoms and metavariables) | `UnifProblem.solve_relabel`, `UnifProblem.mem_solutions_relabel` |
 | Equivariance (atoms) | `UnifProblem.solve_rename`, `UnifProblem.mem_solutions_rename` |
 | Equivariance (metavariables) | `UnifProblem.solve_renameVar`, `UnifProblem.solve_rename_renameVar` |
