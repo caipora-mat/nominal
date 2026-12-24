@@ -384,12 +384,15 @@ lemma ds_append_eq_of_ds_empty (σ τ π π' : LPerm 𝔸) (h : ds π π' = ∅)
     · exact Or.inr hτ
 
 lemma ds_reverse_nil (π : LPerm 𝔸) : ds (π ++ π.reverse) [] = ∅ := by
-  simp [ds]
+  simp only [ds, LPerm.apply_nil, ne_eq, LPerm.atoms_append, LPerm.atoms_reverse,
+             Finset.union_idempotent, Finset.filter_eq_empty_iff, Finset.mem_union,
+             Decidable.not_not]
   intro n hn
   simp [LPerm.apply_append, LPerm.apply_reverse_left]
 
 lemma ds_swap_symm (a b : 𝔸) : ds [(a,b)] [(b,a)] = ∅ := by
-  simp [ds]
+  simp only [ds, LPerm.apply_cons, LPerm.apply_nil, ne_eq, Finset.filter_eq_empty_iff,
+             Finset.mem_union, Decidable.not_not]
   intro n hn
   simp [Swap.apply_symm]
 
@@ -397,11 +400,11 @@ lemma LPerm.apply_eq_iff_not_mem_ds (a : 𝔸) (π π' : LPerm 𝔸) :
     LPerm.apply π a = LPerm.apply π' a ↔ a ∉ ds π π' := by
   constructor
   · intro h
-    simp [ds]
+    simp only [ds, ne_eq, Finset.mem_filter, Finset.mem_union, not_and, Decidable.not_not]
     intro hmem
     exact h
   · intro h
-    simp [ds] at h
+    simp only [ds, ne_eq, Finset.mem_filter, Finset.mem_union, not_and, Decidable.not_not] at h
     by_cases ha : a ∈ π.atoms ∨ a ∈ π'.atoms
     · exact h ha                                                                                                                                    
     · push_neg at ha

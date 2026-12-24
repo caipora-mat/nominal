@@ -46,7 +46,7 @@ mutual
       exact ntmSizeList_permute ts π
   
     | .abs a t => 
-      simp [ntmSize, ntm.permute]
+      simp only [ntm.permute, ntmSize, Nat.add_left_cancel_iff]
       exact ntmSize_permute t π
   
   lemma ntmSizeList_permute (ts : List (ntm F X 𝔸)) (π : LPerm 𝔸) :
@@ -54,7 +54,7 @@ mutual
     match ts with
     | [] => simp
     | t :: ts => 
-      simp [ntmSize.ntmSizeList]
+      simp only [List.map_cons, ntmSize.ntmSizeList]
       congr 1
       · congr 1
         exact ntmSize_permute t π

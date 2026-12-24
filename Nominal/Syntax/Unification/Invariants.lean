@@ -140,7 +140,7 @@ mutual
       · rw [if_neg hab] at h
         intro x hx
         have := simplifyFresh_metavars_subset a t' cs h c hc x hx
-        simp [ntm.metavars]; exact this
+        simp only [ntm.metavars]; exact this
 
   lemma simplifyFreshList_metavars_subset (a : 𝔸) :
       ∀ (ts : List (ntm F X 𝔸)) (cs : Problem F X 𝔸),
@@ -162,10 +162,10 @@ mutual
           rcases List.mem_append.mp hc with hc | hc
           · intro x hx
             have := simplifyFresh_metavars_subset a t cs₁ hf c hc x hx
-            simp [ntmList.metavars]; left; exact this
+            simp only [ntmList.metavars, Finset.mem_union]; left; exact this
           · intro x hx
             have := simplifyFreshList_metavars_subset a ts' cs₂ hg c hc x hx
-            simp [ntmList.metavars]; right; exact this
+            simp only [ntmList.metavars, Finset.mem_union]; right; exact this
 end
 
 /-- Subset bound: metavars of a mapped-toUnif problem are bounded by the
@@ -191,7 +191,8 @@ mutual
       simp only [ntm.applyOne]
       by_cases hy : y = x
       · rw [if_pos hy, ntm.permute_metavars]
-        intro z hz; simp [Finset.mem_union]; right; exact hz
+        intro z hz
+        simp only [Finset.mem_union, Finset.mem_sdiff, Finset.mem_singleton]; right; exact hz
       · rw [if_neg hy]
         intro z hz
         simp only [ntm.metavars, Finset.mem_singleton] at hz
@@ -324,14 +325,15 @@ lemma instantiation_invariant
     (σ.comp [(x, u_perm)]).DisjointPr (rest.applySubst [(x, u_perm)]) := by
   have hx_dom : x ∉ Subst.dom σ := by
     apply hdisj
-    simp [UnifProblem.allMetavars_cons]; left; exact hx_in_c
+    simp only [UnifProblem.allMetavars_cons, Finset.mem_union]; left; exact hx_in_c
   have hu_fixed : u_perm.subst σ = u_perm := by
     apply ntm.subst_of_disjoint_dom
     intro y hy
     rw [ntm.occursIn_false_iff_not_mem_metavars]
     intro hy_in
     have hy_c : y ∈ c.metavars := hu_perm_in_c y hy_in
-    exact hdisj y (by simp [UnifProblem.allMetavars_cons]; left; exact hy_c) hy
+    exact hdisj y
+      (by simp only [UnifProblem.allMetavars_cons, Finset.mem_union]; left; exact hy_c) hy
   refine ⟨Subst.IsIdempotent.comp_singleton hσ hu_fixed hocc, ?_⟩
   intro y hy
   have hperm := UnifProblem.applySubst_singleton_metavars_subset rest x u_perm hy
@@ -341,11 +343,13 @@ lemma instantiation_invariant
   simp only [Finset.mem_union, Finset.mem_singleton] at hmem
   rcases hperm with ⟨hy_rest, hy_ne⟩ | hy_perm
   · rcases hmem with hmem | hmem
-    · exact hdisj y (by simp [UnifProblem.allMetavars_cons]; right; exact hy_rest) hmem
+    · exact hdisj y
+        (by simp only [UnifProblem.allMetavars_cons, Finset.mem_union]; right; exact hy_rest) hmem
     · exact hy_ne hmem
   · rcases hmem with hmem | hmem
     · have hy_c : y ∈ c.metavars := hu_perm_in_c y hy_perm
-      exact hdisj y (by simp [UnifProblem.allMetavars_cons]; left; exact hy_c) hmem
+      exact hdisj y
+        (by simp only [UnifProblem.allMetavars_cons, Finset.mem_union]; left; exact hy_c) hmem
     · subst hmem
       rw [ntm.occursIn_false_iff_not_mem_metavars] at hocc
       exact hocc hy_perm

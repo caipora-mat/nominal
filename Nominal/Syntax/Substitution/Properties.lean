@@ -39,7 +39,7 @@ mutual
     | .mvar π y => 
       simp only [fresh, decide_eq_true_eq] at h
       have hkey := hctx ⟨LPerm.apply π.reverse a, y⟩ h
-      simp at hkey
+      simp only at hkey
       rw [ntm.subst_mvar]
       conv_lhs => rw [show a = LPerm.apply π (LPerm.apply π.reverse a)
                           from (LPerm.apply_reverse_right π a).symm]
@@ -51,7 +51,8 @@ mutual
 
     | .abs b t =>
       rw [ntm.subst_abs]
-      simp [fresh] at h ⊢
+      simp only [fresh, Bool.decide_or, Bool.decide_eq_true, Bool.or_eq_true,
+                 decide_eq_true_eq] at h ⊢
       rcases h with hab | ht
       · left; exact hab
       · right; exact ntm.fresh_subst Γ Γ' σ a t hctx ht
@@ -64,7 +65,8 @@ mutual
     match ts with
     | [] => simp [freshList]
     | hd :: tl =>
-      simp [List.map_cons, freshList] at h ⊢
+      simp only [freshList, Bool.decide_and, Bool.decide_eq_true, Bool.and_eq_true,
+                 List.map_cons] at h ⊢
       obtain ⟨hhd, htl⟩ := h
       exact ⟨ntm.fresh_subst Γ Γ' σ a hd hctx hhd,
              ntm.freshList_subst Γ Γ' σ a tl hctx htl⟩
@@ -78,7 +80,7 @@ mutual
       (Γ' ⊢ s.subst σ ≈α t.subst σ) = true := by
     match s, t with
     | .atm a, .atm b =>
-      simp [ntm.subst_atm, alphaEquiv] at h ⊢
+      simp only [alphaEquiv, decide_eq_true_eq, subst_atm] at h ⊢
       exact h
     | .mvar π x, .mvar π' y =>
       simp only [alphaEquiv, Bool.decide_and, Bool.and_eq_true, decide_eq_true_eq] at h
@@ -89,17 +91,18 @@ mutual
       intro n hn
       exact hctx ⟨n, x⟩ (hds n hn)
     | .fapp f ss, .fapp g ts =>
-      simp [alphaEquiv] at h
+      simp only [alphaEquiv, Bool.decide_and, Bool.decide_eq_true, Bool.and_eq_true,
+                 decide_eq_true_eq] at h
       obtain ⟨hfg, hlist⟩ := h
       subst hfg
-      simp [ntm.subst_fapp, alphaEquiv]
+      simp only [subst_fapp, alphaEquiv, true_and, Bool.decide_eq_true]
       exact ntm.alphaEquivList_subst Γ Γ' σ ss ts hctx hlist
     | .abs a s', .abs b t' =>
       simp only [ntm.subst_abs, alphaEquiv] at h ⊢
       by_cases hab : a = b
       · simp only [if_pos hab] at h ⊢
         exact ntm.alphaEquiv_subst Γ Γ' σ s' t' hctx h
-      · simp [if_neg hab] at h ⊢
+      · simp only [Bool.decide_and, Bool.decide_eq_true, if_neg hab, Bool.and_eq_true] at h ⊢
         obtain ⟨haα, hbs⟩ := h
         refine ⟨?_, ntm.fresh_subst Γ Γ' σ b s' hctx hbs⟩
         have := ntm.alphaEquiv_subst Γ Γ' σ (s'.permute [(b, a)]) t' hctx haα
@@ -120,7 +123,8 @@ mutual
     | [], [] => simp [alphaEquivList]
     | [], _ :: _ | _ :: _, [] => simp [alphaEquivList] at h
     | s :: ss', t :: ts' =>
-      simp [List.map_cons, alphaEquivList] at h ⊢
+      simp only [alphaEquivList, Bool.decide_and, Bool.decide_eq_true, Bool.and_eq_true,
+                 List.map_cons] at h ⊢
       obtain ⟨hst, hsts⟩ := h
       exact ⟨ntm.alphaEquiv_subst Γ Γ' σ s t hctx hst,
              ntm.alphaEquivList_subst Γ Γ' σ ss' ts' hctx hsts⟩
@@ -134,23 +138,24 @@ lemma Problem.entails_subst (Γ Γ' : Context 𝔸 X) (σ : Subst F X 𝔸) (P :
   match P with
   | [] => simp [applySubst, Entails]
   | P :: Ps =>
-    simp [applySubst, Entails] at h ⊢ 
+    simp only [Entails, List.mem_cons, forall_eq_or_imp, applySubst, List.map_cons, List.mem_map,
+               forall_exists_index, and_imp, forall_apply_eq_imp_iff₂] at h ⊢
     obtain ⟨hP, hPs⟩ := h
     refine ⟨?_, fun c hc => ?_⟩
     · cases P with
       | fresh a t =>
-        simp [Constraint.Entails, Constraint.applySubst] at hP ⊢
+        simp only [Constraint.Entails, Constraint.applySubst] at hP ⊢
         exact ntm.fresh_subst Γ Γ' σ a t hctx hP
       | alpha s t =>
-        simp [Constraint.Entails, Constraint.applySubst] at hP ⊢
+        simp only [Constraint.Entails, Constraint.applySubst] at hP ⊢
         exact ntm.alphaEquiv_subst Γ Γ' σ s t hctx hP
     · have hc' := hPs c hc
       cases c with
       | fresh a t =>
-        simp [Constraint.Entails, Constraint.applySubst] at hc' ⊢
+        simp only [Constraint.Entails, Constraint.applySubst] at hc' ⊢
         exact ntm.fresh_subst Γ Γ' σ a t hctx hc'
       | alpha s t =>
-        simp [Constraint.Entails, Constraint.applySubst] at hc' ⊢
+        simp only [Constraint.Entails, Constraint.applySubst] at hc' ⊢
         exact ntm.alphaEquiv_subst Γ Γ' σ s t hctx hc'
 
 @[simp] lemma Subst.dom_normalize (σ : Subst F X 𝔸) :
@@ -421,7 +426,8 @@ mutual
       simp only [simplifyFresh] at hs
       split_ifs at hs with hab
       · simp [ntm.subst_abs, fresh, hab]
-      · simp [ntm.subst_abs, fresh]
+      · simp only [ntm.subst_abs, fresh, Bool.decide_or, Bool.decide_eq_true, Bool.or_eq_true,
+                   decide_eq_true_eq]
         right
         exact fresh_subst_of_simplifyFresh_entails Γ a τ t' cs hs hcs
 
@@ -453,7 +459,8 @@ mutual
                   simp [Problem.applySubst, List.map_append],
                 Problem.entails_append_iff] at hcs
             exact hcs
-          simp [List.map_cons, freshList]
+          simp only [List.map_cons, freshList, Bool.decide_and, Bool.decide_eq_true,
+                     Bool.and_eq_true]
           refine ⟨?_, ?_⟩
           · exact fresh_subst_of_simplifyFresh_entails Γ a τ t cs₁ hf hcs'.1
           · exact freshList_subst_of_simplifyFreshList_entails Γ a τ ts' cs₂ hg hcs'.2
@@ -551,7 +558,7 @@ lemma alphaEquivList_imp_zip_entails {Γ : Context 𝔸 X} {σ : Subst F X 𝔸}
       obtain ⟨hst, htail⟩ := halist
       rw [Problem.entails_cons]
       refine ⟨?_, ?_⟩
-      · simp [Constraint.Entails]; exact hst
+      · simp only [Constraint.Entails]; exact hst
       · simp only [List.length_cons, Nat.add_right_cancel_iff] at hlen
         exact alphaEquivList_imp_zip_entails ss' ts' hlen htail
 

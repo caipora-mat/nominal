@@ -304,7 +304,7 @@ lemma instantiation_binding_props
     (hocc : u_perm.occursIn x = false) :
     x ∉ σ.dom ∧ u_perm.subst σ = u_perm ∧ u_perm.occursIn x = false := by
   refine ⟨?_, ?_, hocc⟩
-  · apply hdisj; simp [UnifProblem.allMetavars_cons]; left; exact hx_in_c
+  · apply hdisj; simp only [UnifProblem.allMetavars_cons, Finset.mem_union]; left; exact hx_in_c
   · apply ntm.subst_of_disjoint_dom
     intro y hy
     rw [ntm.occursIn_false_iff_not_mem_metavars]

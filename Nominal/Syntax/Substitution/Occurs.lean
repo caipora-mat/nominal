@@ -235,7 +235,7 @@ mutual
       simp only [ntm.applyOne, ntm.subst_fapp]
       have hts : ts.map (·.subst σ) = ts := by
         have htmp := ht
-        simp [ntm.subst_fapp] at htmp
+        simp only [ntm.subst_fapp, ntm.fapp.injEq, true_and] at htmp
         exact htmp
       congr 1
       exact ntmList.applyOne_subst_of_stable ts x u σ hts hu
@@ -243,7 +243,7 @@ mutual
       simp only [ntm.applyOne, ntm.subst_abs]
       have ht' : t'.subst σ = t' := by
         have htmp := ht
-        simp [ntm.subst_abs] at htmp
+        simp only [ntm.subst_abs, ntm.abs.injEq, true_and] at htmp
         exact htmp
       congr 1
       exact ntm.applyOne_subst_of_stable t' x u σ ht' hu

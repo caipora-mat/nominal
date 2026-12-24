@@ -210,12 +210,14 @@ mutual
         (Γ ⊢ ntm.permute π t ≈α ntm.permute π' t) = true := by
     match t with
     | ntm.atm b =>
-      simp [fresh, alphaEquiv, ntm.permute]
+      simp only [fresh, ne_eq, decide_not, Bool.not_eq_eq_eq_not, Bool.not_true,
+                 decide_eq_false_iff_not, Finset.forall_mem_not_eq', ntm.permute, alphaEquiv,
+                 decide_eq_true_eq]
       intro h
       exact (LPerm.apply_eq_iff_not_mem_ds b π π').mpr h
 
     | ntm.mvar σ x =>
-      simp [fresh, alphaEquiv, ntm.permute]
+      simp only [fresh, decide_eq_true_eq, ntm.permute, alphaEquiv, true_and]
       intro h n hn
       have hne : LPerm.apply π (LPerm.apply σ n) ≠ LPerm.apply π' (LPerm.apply σ n) := by
         simp only [ds, Finset.mem_filter, LPerm.apply_append] at hn
@@ -227,12 +229,14 @@ mutual
       rwa [LPerm.apply_reverse_left] at this
 
     | ntm.fapp f ts =>
-      simp [fresh, alphaEquiv, ntm.permute]
+      simp only [fresh, ntm.permute, alphaEquiv, true_and, Bool.decide_eq_true]
       intro h
       exact alphaEquivList_invariance_mp Γ ts π π' h
 
     | ntm.abs b t =>
-      simp [fresh, alphaEquiv, ntm.permute]
+      simp only [fresh, Bool.decide_or, Bool.decide_eq_true, Bool.or_eq_true, decide_eq_true_eq,
+                 ntm.permute, alphaEquiv, Bool.decide_and, Bool.ite_eq_true_distrib,
+                 Bool.and_eq_true]
       intro h
       split_ifs with heq
       · have hb_not_ds : b ∉ ds π π' := by
@@ -254,11 +258,11 @@ mutual
           · have hads : a ∈ ds π π' := ds_append_swap_sub π π' b a hab ha
             exact (h a hads).resolve_left hab
         · rw [fresh_equivariance Γ (LPerm.apply π' b) (ntm.permute π t) π.reverse]
-          simp [ntm.permute_append]
+          simp only [ntm.permute_append]
           have hnil : ds (π ++ π.reverse) [] = ∅ := by
             simp [ds_reverse_nil]
           rw [fresh_permute_ds_empty Γ (LPerm.apply (List.reverse π) (LPerm.apply π' b)) t (π ++ π.reverse) [] hnil]
-          simp [ntm.permute_nil]
+          simp only [ntm.permute_nil]
           set c := LPerm.apply π.reverse (LPerm.apply π' b)
           have hcb : c ≠ b := by
             intro heq'
@@ -283,8 +287,9 @@ mutual
     | [] => simp [alphaEquivList]
     | t :: ts' =>
       intro h
-      simp [freshList] at h
-      simp [alphaEquivList]
+      simp only [freshList, Bool.decide_and, Bool.decide_eq_true, Bool.and_eq_true] at h
+      simp only [List.map_cons, alphaEquivList, Bool.decide_and, Bool.decide_eq_true,
+                 Bool.and_eq_true]
       have h1 : ∀ a ∈ ds π π', (Γ ⊢ a # t) = true := fun a ha => (h a ha).1
       have h2 : ∀ a ∈ ds π π', freshList Γ a ts' = true := fun a ha => (h a ha).2
       exact ⟨alphaEquiv_invariance_mp Γ t π π' h1, alphaEquivList_invariance_mp Γ ts' π π' h2⟩
@@ -297,12 +302,14 @@ mutual
         (∀ a ∈ ds π π', (Γ ⊢ a # t) = true) := by
     match t with
     | ntm.atm b =>
-      simp [fresh, alphaEquiv, ntm.permute]
+      simp only [ntm.permute, alphaEquiv, decide_eq_true_eq, fresh, ne_eq, decide_not,
+                 Bool.not_eq_eq_eq_not, Bool.not_true, decide_eq_false_iff_not,
+                 Finset.forall_mem_not_eq']
       intro h
       exact (LPerm.apply_eq_iff_not_mem_ds b π π').mp h
 
     | ntm.mvar σ x =>
-      simp [fresh, alphaEquiv, ntm.permute]
+      simp only [ntm.permute, alphaEquiv, true_and, decide_eq_true_eq, fresh]
       intro h a ha
       have hne : LPerm.apply π a ≠ LPerm.apply π' a := by
         simp only [ds, Finset.mem_filter] at ha; exact ha.2
@@ -320,28 +327,30 @@ mutual
       exact hne (hπ_fix.trans hπ'_fix.symm)
 
     | ntm.fapp f ts =>
-      simp [fresh, alphaEquiv, ntm.permute]
+      simp only [ntm.permute, alphaEquiv, true_and, Bool.decide_eq_true, fresh]
       intro h
       exact alphaEquivList_invariance_mpr Γ ts π π' h
 
     | ntm.abs b t =>
-      simp [fresh, alphaEquiv, ntm.permute]
+      simp only [ntm.permute, alphaEquiv, Bool.decide_and, Bool.decide_eq_true,
+                 Bool.ite_eq_true_distrib, Bool.and_eq_true, fresh, Bool.decide_or, Bool.or_eq_true,
+                 decide_eq_true_eq]
       intro h
       by_cases hcase : LPerm.apply π b = LPerm.apply π' b
-      · simp [hcase] at h
+      · simp only [hcase, ↓reduceIte] at h
         intro a
         by_cases hab : a = b
         · subst hab
           simp
-        · simp [hab]
+        · simp only [hab, false_or]
           intro hads
           exact alphaEquiv_invariance_mpr Γ t π π' h a hads
-      · simp [hcase] at h
+      · simp only [hcase, ↓reduceIte] at h
         intro a
         by_cases hab : a = b
         · subst hab
           simp
-        · simp [hab]
+        · simp only [hab, false_or]
           intro hads
           by_cases hpa : LPerm.apply π a = LPerm.apply π' b
           · have key : LPerm.apply π.reverse (LPerm.apply π' b) = a := by
@@ -374,8 +383,9 @@ mutual
     | [] => simp [freshList]
     | t :: ts' =>
       intro h
-      simp [freshList]
-      simp [alphaEquivList] at h
+      simp only [freshList, Bool.decide_and, Bool.decide_eq_true, Bool.and_eq_true]
+      simp only [List.map_cons, alphaEquivList, Bool.decide_and, Bool.decide_eq_true,
+                 Bool.and_eq_true] at h
       obtain ⟨h, hlist⟩ := h
       simp only [imp_and, forall_and]
       constructor
@@ -461,7 +471,7 @@ mutual
     | [], []   => rfl
     | [], _ :: _ | _ :: _, [] => simp [alphaEquivList] at h
     | s :: ss', t :: ts' =>
-        simp [alphaEquivList] at h
+        simp only [alphaEquivList, Bool.decide_and, Bool.decide_eq_true, Bool.and_eq_true] at h
         simp only [ntmSize.ntmSizeList]
         rw [ntm.alphaEquiv_size Γ s t h.1, ntm.alphaEquivList_sizeList Γ ss' ts' h.2]
 end

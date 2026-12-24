@@ -71,13 +71,13 @@ mutual
       simp [simplifyFresh] at h
       simp [h]
     | .mvar π x =>
-      simp [simplifyFresh] at h; subst h
-      intro c hc; simp at hc; subst hc
+      simp only [simplifyFresh, Option.some.injEq] at h; subst h
+      intro c hc; simp only [List.mem_cons, List.not_mem_nil, or_false] at hc; subst hc
       exact ⟨_, _, rfl, by simp [ntm.depth]⟩
     | .abs b t' =>
       simp only [simplifyFresh] at h
       split_ifs at h with hab
-      · simp at h; subst h; intro c hc; simp at hc
+      · simp only [Option.some.injEq, List.nil_eq] at h; subst h; intro c hc; simp at hc
       · intro c hc
         obtain ⟨a', u, rfl, hle⟩ := simplifyFresh_constraints_le a t' h c hc
         exact ⟨a', u, rfl, by simp only [ntm.depth]; omega⟩
@@ -92,7 +92,7 @@ mutual
       ∀ c ∈ cs, ∃ a' u, c = Constraint.fresh a' u ∧ u.depth + 1 ≤ ntmList.maxDepth ts + 1 := by
     match ts with
     | [] =>
-      simp [simplifyFreshList] at h; subst h
+      simp only [simplifyFreshList, Option.some.injEq, List.nil_eq] at h; subst h
       intro c hc; simp at hc
     | t :: ts' =>
       simp only [simplifyFreshList] at h
@@ -100,7 +100,7 @@ mutual
       · rw [h1] at h; simp at h
       · rcases h2 : simplifyFreshList a ts' with _ | cs₂
         · rw [h1, h2] at h; simp at h
-        · rw [h1, h2] at h; simp at h; subst h
+        · rw [h1, h2] at h; simp only [Option.some.injEq] at h; subst h
           intro c hc
           rw [List.mem_append] at hc
           cases hc with
@@ -133,7 +133,8 @@ lemma le_unifVars_foldl (Pr : UnifProblem F X 𝔸) (acc : Finset X) :
 lemma unifVars_mem_of_unif_mvar (x : X) (π : LPerm 𝔸) (u : ntm F X 𝔸)
     (rest : UnifProblem F X 𝔸) :
     x ∈ UnifProblem.unifVars (UnifConstraint.unif (ntm.mvar π x) u :: rest) := by
-  simp [UnifProblem.unifVars, List.foldl_cons, ntm.metavars]
+  simp only [UnifProblem.unifVars, Finset.union_assoc, List.foldl_cons, ntm.metavars,
+             Finset.singleton_union, Finset.union_insert, Finset.empty_union]
   exact le_unifVars_foldl rest _ (Finset.mem_insert_self x _)
 
 mutual
@@ -146,7 +147,7 @@ mutual
       simp only [ntm.applyOne]
       split_ifs with hyx
       · simp [ntm.permute_metavars, hs]
-      · simp [ntm.metavars]
+      · simp only [ntm.metavars, Finset.mem_singleton, ne_eq]
         exact Ne.symm hyx
     | .fapp _ ts =>
       simp only [ntm.applyOne, ntm.metavars]

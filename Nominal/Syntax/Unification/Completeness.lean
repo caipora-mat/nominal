@@ -337,7 +337,7 @@ private lemma alphaEquivList_length_eq {Γ : Context 𝔸 X} :
   | [], _ :: _, h => by simp [alphaEquivList] at h
   | _ :: _, [], h => by simp [alphaEquivList] at h
   | _ :: ss, _ :: ts, h => by
-      simp [alphaEquivList] at h
+      simp only [alphaEquivList, Bool.decide_and, Bool.decide_eq_true, Bool.and_eq_true] at h
       exact congrArg (· + 1) (alphaEquivList_length_eq h.2)
 
 -- Analogue of Maribel's claim that `.fail` is terminal: clash (atm/fapp) or
@@ -450,12 +450,13 @@ lemma unifStep_fail_no_solution
         by_cases hfg : f = g ∧ ss.length = ts.length
         · simp [unifStep, hfg] at h
         · -- f ≠ g or |ss| ≠ |ts|.
-          simp [UnifConstraint.applySubst, UnifConstraint.toConstraint, Constraint.Entails,
-                alphaEquiv] at hc
+          simp only [Constraint.Entails, UnifConstraint.toConstraint, UnifConstraint.applySubst,
+                     ntm.subst_fapp, alphaEquiv, Bool.decide_and, Bool.decide_eq_true,
+                     Bool.and_eq_true, decide_eq_true_eq] at hc
           obtain ⟨hfeq, halist⟩ := hc
           subst hfeq
           have hlen := alphaEquivList_length_eq halist
-          simp at hlen
+          simp only [List.length_map] at hlen
           exact hfg ⟨rfl, hlen⟩
       | abs _ _ =>
         simp [UnifConstraint.applySubst, UnifConstraint.toConstraint, Constraint.Entails,

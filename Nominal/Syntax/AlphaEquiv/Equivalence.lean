@@ -36,13 +36,13 @@ mutual
       (h : (Γ ⊢ s ≈α t) = true) : (Γ ⊢ t ≈α s) = true := by
     match s, t with
     | ntm.atm a, ntm.atm b =>
-      simp [alphaEquiv] at *
+      simp only [alphaEquiv, decide_eq_true_eq] at *
       exact Eq.symm h
     | ntm.mvar σ x, ntm.mvar σ' y =>
-      simp [alphaEquiv] at *
+      simp only [alphaEquiv, Bool.decide_and, Bool.and_eq_true, decide_eq_true_eq] at *
       obtain ⟨hxy, hds⟩ := h
       subst hxy
-      simp [ds] at *
+      simp only [ds, ne_eq, Finset.mem_filter, Finset.mem_union, and_imp, true_and] at *
       intro n hn hneq
       apply hds n
       · exact Or.symm hn
@@ -50,27 +50,30 @@ mutual
         apply hneq
         exact Eq.symm h
     | ntm.fapp f ss, ntm.fapp g ts =>
-      simp [alphaEquiv] at *
+      simp only [alphaEquiv, Bool.decide_and, Bool.decide_eq_true, Bool.and_eq_true,
+                 decide_eq_true_eq] at *
       obtain ⟨hfg, hα⟩ := h
       exact ⟨hfg.symm, alphaEquivList_symm Γ ss ts hα⟩
     | ntm.abs a s, ntm.abs b t =>
-      simp [alphaEquiv]
+      simp only [alphaEquiv, Bool.decide_and, Bool.decide_eq_true, Bool.ite_eq_true_distrib,
+                 Bool.and_eq_true]
       split_ifs with heq
       · subst heq
-        simp [alphaEquiv] at h
+        simp only [alphaEquiv, ↓reduceIte] at h
         exact alphaEquiv_symm Γ s t h
-      · simp [alphaEquiv] at h
+      · simp only [alphaEquiv, Bool.decide_and, Bool.decide_eq_true, Bool.ite_eq_true_distrib,
+                   Bool.and_eq_true] at h
         rw [if_neg (Ne.symm heq)] at h
         obtain ⟨hα, hfresh⟩ := h
         constructor
         · rw [alphaEquiv_permute_left_eq Γ s t [(b,a)]] at hα
-          simp at hα
+          simp only [List.reverse_cons, List.reverse_nil, List.nil_append] at hα
           have hds : ds [(b,a)] [(a,b)] = ∅ := by simp [ds_swap_symm b a]
           rw [alphaEquiv_permute_right_ds_empty Γ s t [(b,a)] [(a,b)] hds] at hα
           exact (alphaEquiv_symm Γ s (ntm.permute [(a, b)] t)) hα
 
         · rw [fresh_equivariance Γ b s [(b,a)]] at hfresh
-          simp at hfresh
+          simp only [LPerm.apply_cons, Swap.apply_left, LPerm.apply_nil] at hfresh
           exact fresh_of_alphaEquiv Γ a (ntm.permute [(b, a)] s) t hfresh hα
 
     | ntm.atm _, ntm.mvar _ _
@@ -96,7 +99,7 @@ mutual
     | _ :: _, [] =>
       simp [alphaEquivList] at *
     | s :: ss', t :: ts' =>
-      simp [alphaEquivList] at *
+      simp only [alphaEquivList, Bool.decide_and, Bool.decide_eq_true, Bool.and_eq_true] at *
       exact ⟨alphaEquiv_symm Γ s t h.1, alphaEquivList_symm Γ ss' ts' h.2⟩
 end
 
@@ -110,7 +113,7 @@ mutual
     | ntm.atm a, ntm.atm b =>
       match t₃ with
       | ntm.atm c =>
-        simp [alphaEquiv] at *
+        simp only [alphaEquiv, decide_eq_true_eq] at *
         subst h₁
         trivial
       | ntm.mvar _ _ | ntm.fapp _ _ | ntm.abs _ _ => simp [alphaEquiv] at h₂
@@ -118,11 +121,11 @@ mutual
     | ntm.mvar π₁ x, ntm.mvar π₂ y =>
       match t₃ with
       | ntm.mvar π₃ z =>
-        simp [alphaEquiv] at *
+        simp only [alphaEquiv, Bool.decide_and, Bool.and_eq_true, decide_eq_true_eq] at *
         obtain ⟨hxy, h12⟩ := h₁
         obtain ⟨hyz, h23⟩ := h₂
         subst hxy
-        simp [hyz]
+        simp only [hyz, true_and]
         subst hyz
         intro n hn
         have h : n ∈ ds π₁ π₂ ∨ n ∈ ds π₂ π₃ :=
@@ -145,16 +148,17 @@ mutual
     | ntm.abs a t₁, ntm.abs b t₂ =>
       match t₃ with
       | ntm.abs c t₃ =>
-        simp [alphaEquiv] at *
+        simp only [alphaEquiv, Bool.decide_and, Bool.decide_eq_true, Bool.ite_eq_true_distrib,
+                   Bool.and_eq_true] at *
         by_cases hab : a = b
         · by_cases hbc : b = c
           · -- all equal: a = b = c
             subst hab; subst hbc
-            simp at *
+            simp only [↓reduceIte] at *
             exact alphaEquiv_trans Γ t₁ t₂ t₃ h₁ h₂
           · -- a = b, but c different
             subst hab
-            simp [hbc] at *
+            simp only [↓reduceIte, hbc, not_false_eq_true] at *
             constructor
             · rw [alphaEquiv_equivariance Γ t₁ t₂ [(c,a)]] at h₁
               exact alphaEquiv_trans Γ (ntm.permute [(c, a)] t₁) (ntm.permute [(c, a)] t₂) t₃ h₁ h₂.1
@@ -162,26 +166,30 @@ mutual
         · by_cases hbc : b = c
           · -- b = c, a different
             subst hbc
-            simp [hab] at *
+            simp only [hab, ↓reduceIte, not_false_eq_true] at *
             constructor
             · exact alphaEquiv_trans Γ (ntm.permute [(b, a)] t₁) t₂ t₃ h₁.1 h₂
             · exact h₁.2
           · by_cases hac : a = c
             · -- a = c, b different
               subst hac
-              simp [hab, hbc] at *
+              simp only [hab, ↓reduceIte, not_false_eq_true, hbc] at *
               rw [alphaEquiv_permute_left_eq Γ t₁ t₂ [(b, a)]] at h₁
-              simp at h₁
+              simp only [List.reverse_cons, List.reverse_nil, List.nil_append] at h₁
               have hdssymm : ds [(a, b)] [(b, a)] = ∅ := ds_swap_symm a b
               rw [<- alphaEquiv_permute_right_ds_empty Γ t₁ t₂ [(a, b)] [(b, a)] hdssymm] at h₁
               exact alphaEquiv_trans Γ t₁ (ntm.permute [(a, b)] t₂) t₃ h₁.1 h₂.1
             · -- all different
-              simp [hab, hbc, hac] at h₁ h₂ ⊢
+              simp only [hab, ↓reduceIte, hbc, hac] at h₁ h₂ ⊢
               obtain ⟨h₁α, h₁fresh⟩ := h₁
               obtain ⟨h₂α, h₂fresh⟩ := h₂
               constructor
               · have hds : ds [(c,a)] ([(b,a)] ++ [(c,b)]) = {b, c} := by
-                  simp [ds, LPerm.atoms]
+                  simp only [ds, LPerm.apply_cons, LPerm.apply_nil, List.cons_append,
+                             List.nil_append, ne_eq, LPerm.atoms, Finset.union_empty,
+                             Finset.union_insert, Finset.insert_union, Finset.singleton_union,
+                             Finset.mem_insert, Finset.mem_singleton, or_true,
+                             Finset.insert_eq_of_mem, true_or]
                   ext n
                   simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton, Swap.apply]
                   constructor
@@ -249,7 +257,7 @@ mutual
     | _ :: _, [], _ :: _
     | _ :: _, _ :: _, [] => simp [alphaEquivList] at *
     | t₁ :: ts₁, t₂ :: ts₂, t₃ :: ts₃ =>
-      simp [alphaEquivList] at *
+      simp only [alphaEquivList, Bool.decide_and, Bool.decide_eq_true, Bool.and_eq_true] at *
       exact ⟨alphaEquiv_trans Γ t₁ t₂ t₃ h₁.1 h₂.1, alphaEquivList_trans Γ ts₁ ts₂ ts₃ h₁.2 h₂.2⟩
   termination_by ntmSize.ntmSizeList ts₁
   decreasing_by

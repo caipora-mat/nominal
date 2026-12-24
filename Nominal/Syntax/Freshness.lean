@@ -122,7 +122,8 @@ mutual
       simp only [fresh] at h ⊢
       exact freshList_mono hsub a ts h
     | ntm.abs b s =>
-      simp [fresh] at h ⊢
+      simp only [fresh, Bool.decide_or, Bool.decide_eq_true, Bool.or_eq_true,
+                 decide_eq_true_eq] at h ⊢
       rcases h with hab | hs
       · exact Or.inl hab
       · exact Or.inr (fresh_mono hsub a s hs)
@@ -133,7 +134,7 @@ mutual
     match ts with
     | [] => rfl
     | t :: ts' =>
-      simp [freshList] at h ⊢
+      simp only [freshList, Bool.decide_and, Bool.decide_eq_true, Bool.and_eq_true] at h ⊢
       obtain ⟨h1, h2⟩ := h
       exact ⟨fresh_mono hsub a t h1, freshList_mono hsub a ts' h2⟩
 end
