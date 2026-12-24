@@ -1,5 +1,21 @@
 import Nominal.Syntax.Terms
 
+/-!
+# Substitutions
+
+A substitution `Subst F X 𝔸` is a list of bindings `(X, t)`. `ntm.subst` replaces each
+suspension `π · X` by `π · t`, where `t` is the first binding of `X`; the result is not
+substituted again.
+
+## Main definitions
+
+* `ntm.applyOne`: a single binding `t[X ↦ s]`.
+* `Subst.lookup`, `ntm.subst`, `Subst.dom`.
+* `Subst.comp`: composition, with `t.subst (σ.comp τ) = (t.subst σ).subst τ` (`ntm.subst_comp`).
+* `Subst.IsIdempotent`: applying `σ` twice is the same as applying it once.
+* `Subst.lookupSim`, `Subst.normalize`.
+-/
+
 namespace Nominal
 
 open Core

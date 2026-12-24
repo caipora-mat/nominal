@@ -1,5 +1,16 @@
 import Nominal.Syntax.AlphaEquiv.Basic
 
+/-!
+# Freshness is preserved by α-equivalence
+
+## Main results
+
+* `fresh_of_alphaEquiv`: if `Γ ⊢ a # s` and `Γ ⊢ s ≈α t`, then `Γ ⊢ a # t`.
+* `ntm.permute_swap_symm_alphaEquiv`: the swaps `(a, b)` and `(b, a)` give α-equivalent terms.
+* `ntm.permute_cons_alphaEquiv`: permuting by `(b, a) :: π` is α-equivalent to permuting by
+  `π ++ [(π · b, π · a)]`.
+-/
+
 namespace Nominal
 
 open Core

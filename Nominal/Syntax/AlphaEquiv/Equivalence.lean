@@ -1,6 +1,15 @@
 import Nominal.Syntax.AlphaEquiv.FreshPreservation
 import Nominal.Syntax.AlphaEquiv.Equivariance
 
+/-!
+# α-equivalence is an equivalence relation
+
+## Main results
+
+* `alphaEquiv_refl`, `alphaEquiv_symm`, `alphaEquiv_trans`.
+* Congruence: `alphaEquiv_abs_congr`, `alphaEquiv_permute_congr`, `alphaEquiv_fapp_congr`.
+-/
+
 namespace Nominal
 
 open Core

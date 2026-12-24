@@ -4,6 +4,23 @@ import Nominal.Syntax.Substitution.Basic
 import Nominal.Syntax.Substitution.Occurs
 import Nominal.Syntax.AlphaEquiv
 
+/-!
+# Nominal unification problems and their solutions
+
+A unification problem is a list of constraints `a #? t` and `s ≈? t` whose metavariables may be
+instantiated. A solution is a pair `(Δ, θ)` of a freshness context and an idempotent
+substitution such that `Δ` entails every constraint after applying `θ`.
+
+## Main definitions
+
+* `UnifConstraint`, `UnifProblem`, `UnifProblem.Solutions`.
+* `SolutionLe`: the instantiation preorder on solutions, with the equivalence `SolEquiv` and the
+  partial order on the quotient `SolClass`.
+* `UnifProblem.IsPrincipalSolution`: a solution below every other solution.
+* `UnifProblem.permute`: the object-level permutation action on problems. It does not change the
+  solutions (`UnifProblem.solutions_permute`).
+-/
+
 namespace Nominal
 
 open Core

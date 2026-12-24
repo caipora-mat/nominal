@@ -1,5 +1,18 @@
 import Nominal.Syntax.Problems.Basic
 
+/-!
+# Simplification of constraint problems
+
+## Main definitions
+
+* `Constraint.IsReduced`, `Problem.IsReduced`: every constraint has the form `a #? X`.
+
+## Main results
+
+* `simplify_isReduced`: `simplify` returns a reduced problem.
+* `simplify_sound`: if `simplify P = some Q`, then `Γ` entails `P` iff `Γ` entails `Q`.
+-/
+
 namespace Nominal
 
 open Core

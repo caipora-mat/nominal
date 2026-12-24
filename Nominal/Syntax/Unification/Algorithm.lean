@@ -1,5 +1,18 @@
 import Nominal.Syntax.Unification.Algorithm.Helpers
 
+/-!
+# The unification algorithm
+
+`UnifProblem.solve` runs in two stages.
+
+1. `unify` applies `unifStep` to the head constraint until the problem is empty. It builds the
+   substitution and keeps each freshness constraint `a #? X` in a list of deferred pairs.
+2. `finalizeDeferred` applies the final substitution to the deferred pairs, simplifies them, and
+   collects the resulting constraints `a #? X` into the freshness context.
+
+`unify` terminates on the measure of `Nominal.Syntax.Unification.Algorithm.Measure`.
+-/
+
 namespace Nominal
 
 open Core

@@ -2,6 +2,21 @@ import Nominal.Syntax.Substitution.Basic
 import Nominal.Syntax.Problems.Basic
 import Nominal.Syntax.AlphaEquiv
 
+/-!
+# Substitution, freshness and α-equivalence
+
+## Main results
+
+* `ntm.subst_idempotent`: an idempotent substitution is idempotent on every term.
+* `ntm.fresh_subst`, `ntm.alphaEquiv_subst`, `Problem.entails_subst`: if `Γ'` entails `Γ` after
+  applying `σ`, then judgments under `Γ` hold under `Γ'` after applying `σ`.
+* `Subst.subst_eq_reduce`: removing trivial bindings `x ↦ x` does not change the action.
+* `ntm.alphaEquiv_subst_pointwise`: substitutions that agree up to `≈α` on every metavariable
+  agree on every term.
+* `fresh_subst_iff_simplifyFresh_entails`, `alphaEquivList_subst_iff_zip_entails`: a judgment
+  after substitution holds iff its simplified constraints hold.
+-/
+
 namespace Nominal
 
 open Core

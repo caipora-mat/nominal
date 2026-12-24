@@ -2,6 +2,20 @@ import Nominal.Syntax.Terms
 import Nominal.Syntax.AlphaEquiv
 import Nominal.Syntax.Substitution.Basic
 
+/-!
+# Constraint problems
+
+A constraint is a freshness question `a #? t` or an α-equivalence question `s ≈α? t`, and a
+problem is a list of constraints. A context `Γ` entails a problem when every constraint holds
+under `Γ` (`Problem.Entails`).
+
+## Main definitions
+
+* `Constraint`, `Problem`, and the action `applySubst` of a substitution on them.
+* `simplifyFresh`, `simplifyAlpha`, `simplify`: reduce a problem to freshness constraints
+  `a #? X` on metavariables, or return `none` when some constraint cannot hold.
+-/
+
 namespace Nominal
 
 open Core

@@ -1,6 +1,26 @@
 import Nominal.Core
 import Mathlib.Data.Finset.Basic
 
+/-!
+# Swaps and list permutations of atoms
+
+A permutation of atoms is a list of swaps, `LPerm 𝔸 := List (Swap 𝔸)`, applied head first by
+`LPerm.apply`. Different lists can act the same way on atoms; the difference set `ds π π'`
+collects the atoms on which two lists disagree.
+
+## Main definitions
+
+* `Swap.apply`, `LPerm.apply`: the action of a swap and of a list of swaps on atoms.
+* `LPerm.atoms`: the atoms mentioned in a list of swaps.
+* `ds π π'`: the atoms `n` with `π · n ≠ π' · n`. `dsList` is a computable version.
+
+## Main results
+
+* `LPerm.apply_append`, `LPerm.apply_reverse_left`, `LPerm.apply_reverse_right`: application
+  respects concatenation, and `π.reverse` is the inverse of `π`.
+* `LPerm.apply_eq_iff_not_mem_ds`: `π` and `π'` agree on `a` iff `a ∉ ds π π'`.
+-/
+
 namespace Nominal
 
 open Core

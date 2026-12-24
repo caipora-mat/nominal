@@ -1,6 +1,19 @@
 import Nominal.Syntax.Terms
 import Nominal.Syntax.LPerm
 
+/-!
+# Freshness
+
+The freshness judgment `Γ ⊢ a # t`, computed by the `Bool`-valued `fresh`. A context `Γ` is a
+finite set of pairs `(a, X)`, each assuming that `a` is fresh for the metavariable `X`.
+
+## Main results
+
+* `fresh_equivariance`: `Γ ⊢ a # t` iff `Γ ⊢ π · a # π · t`.
+* `fresh_permute_ds_empty`: two permutations with `ds π π' = ∅` give the same freshness.
+* `fresh_mono`: freshness is monotone in the context.
+-/
+
 namespace Nominal
 
 open Core

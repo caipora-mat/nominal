@@ -2,6 +2,16 @@ import Nominal.Syntax.Unification.Algorithm.Measure
 import Mathlib.Data.Multiset.DershowitzManna
 import Mathlib.Tactic.Abel
 
+/-!
+# Lemmas for the termination of `unify`
+
+How the steps of `unifStep` change the two components of the termination measure: the set
+`unifVars` of metavariables in `≈?` constraints and the multiset `unifDepthMs` of constraint
+depths. For example, applying a binding `x ↦ s` with `x ∉ s.metavars` removes `x` from
+`unifVars` (`not_mem_unifVars_applySubst_self`) and adds only metavariables of `s`
+(`UnifProblem.unifVars_applySubst_subset`).
+-/
+
 namespace Nominal
 
 open Core

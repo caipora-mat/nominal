@@ -1,5 +1,21 @@
 import Nominal.Syntax.Unification.Completeness
 
+/-!
+# Solved form and principality with an independent mediator
+
+## Main definitions
+
+* `Subst.SolvedForm σ`: no metavariable of `dom σ` occurs in a term bound by `σ`.
+
+## Main results
+
+* `UnifProblem.solve_solvedForm`: the substitution computed by `solve` is in solved form.
+* `UnifProblem.solve_factors_comp`: for every solution `(Δ, θ)` there is a `σ'` whose domain
+  is disjoint from `dom σ` such that `σ.comp σ'` agrees with `θ` up to `≈α` under `Δ`.
+* `UnifProblem.solve_le_indep`: the output of `solve` is below every solution through such a
+  mediator. This strengthens `solve_principal`, whose mediator is `θ` itself.
+-/
+
 namespace Nominal
 
 open Core

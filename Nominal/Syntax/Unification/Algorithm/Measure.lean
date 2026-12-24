@@ -1,5 +1,13 @@
 import Nominal.Syntax.Unification.Algorithm.Defs
 
+/-!
+# The termination measure of `unify`
+
+`unify` terminates on the lexicographic pair `(Pr.unifVars.card, Pr.unifDepthMs)`: the number of
+metavariables in the `≈?` constraints, then the multiset of constraint depths under the
+Dershowitz–Manna ordering. This file defines both components.
+-/
+
 namespace Nominal
 
 open Core

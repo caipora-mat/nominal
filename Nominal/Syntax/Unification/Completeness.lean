@@ -1,5 +1,23 @@
 import Nominal.Syntax.Unification.Soundness
 
+/-!
+# Completeness of the unification algorithm
+
+## Main results
+
+* `UnifProblem.solve_principal`: when `solve` succeeds, its output is a principal solution.
+* `UnifProblem.solve_none_iff_no_solution`: `solve` fails exactly when the problem has no
+  solution.
+* `UnifProblem.solve_permute_solEquiv`: the outputs of `solve` on `π · Pr` and on `Pr` are
+  equivalent in the instantiation ordering.
+
+## Implementation notes
+
+For a fixed solution `(Δ, θ)`, the proof carries the invariant `Subst.AbsorbedBy Δ σ θ` through
+the loop: for every metavariable `x`, `x.subst σ` followed by `θ` is α-equivalent under `Δ` to
+`x.subst θ`.
+-/
+
 namespace Nominal
 
 open Core

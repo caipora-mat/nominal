@@ -1,5 +1,21 @@
 import Nominal.Syntax.Substitution.Properties
 
+/-!
+# The occurs check and the metavariables of a term
+
+`ntm.occursIn x t` tests whether the metavariable `x` occurs in `t`, and `ntm.metavars t` is the
+set of metavariables of `t`. This file relates both to `applyOne` and to substitution.
+
+## Main results
+
+* `ntm.applyOne_of_not_occursIn`: a binding for a metavariable that does not occur is a no-op.
+* `ntm.subst_of_disjoint_dom`: a substitution fixes a term with no metavariable in its domain.
+* `Subst.IsIdempotent.comp_singleton`: composing an idempotent `σ` with a binding `x ↦ u`,
+  where `u` is fixed by `σ` and does not contain `x`, keeps it idempotent.
+* `ntm.size_subst_gt_var_of_nonmvar`: if `x` occurs in a `u` that is not a suspension, then
+  `u.subst θ` is larger than `X.subst θ`. This is why the occurs check may fail.
+-/
+
 namespace Nominal
 
 open Core

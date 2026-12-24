@@ -1,5 +1,17 @@
 import Nominal.Syntax.Unification.Invariants
 
+/-!
+# Soundness of the unification algorithm
+
+If `Pr.solve = some (Γ, σ)`, then `(Γ, σ)` is a solution of `Pr`.
+
+## Main results
+
+* `UnifProblem.solve_sound`: `Γ` entails `Pr` after applying `σ`.
+* `UnifProblem.solve_idempotent`: `σ` is idempotent.
+* `UnifProblem.solve_satisfies`: both together, `Solution.Satisfies Γ σ Pr`.
+-/
+
 namespace Nominal
 
 open Core

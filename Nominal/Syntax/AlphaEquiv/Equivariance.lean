@@ -1,5 +1,17 @@
 import Nominal.Syntax.AlphaEquiv.Basic
 
+/-!
+# α-equivalence under permutations
+
+## Main results
+
+* `alphaEquiv_permute_left_ds_empty`, `alphaEquiv_permute_right_ds_empty`: two permutations with
+  `ds π π' = ∅` can replace each other on either side of `≈α`.
+* `alphaEquiv_equivariance`: `Γ ⊢ s ≈α t` iff `Γ ⊢ π · s ≈α π · t`.
+* `alphaEquiv_invariance`: `Γ ⊢ π · t ≈α π' · t` iff every atom of `ds π π'` is fresh for `t`.
+* `ntm.alphaEquiv_size`: α-equivalent terms have the same size.
+-/
+
 namespace Nominal
 
 open Core

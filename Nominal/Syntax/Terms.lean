@@ -3,6 +3,15 @@ import Nominal.Syntax.LPerm
 import Mathlib.Data.Finset.Basic
 import Mathlib.Data.Multiset.Basic
 
+/-!
+# Nominal terms
+
+Nominal terms `ntm F X 𝔸` over function symbols `F`, metavariables `X` and atoms `𝔸`: atoms,
+suspensions `π · X`, applications `f(t₁, …, tₙ)` and abstractions `[a]t`. This file defines the
+permutation action `ntm.permute`, the size `ntmSize` used as a termination measure, and the set
+`ntm.atoms` of atoms of a term.
+-/
+
 namespace Nominal
 
 open Core
