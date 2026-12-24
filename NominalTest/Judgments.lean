@@ -70,6 +70,15 @@ example (Γ Δ : Context 𝔸 X) (hΓΔ : Γ ⊆ Δ) (s t : ntm F X 𝔸)
   | abs2 hab _ hb ih => simpa [hab] using ⟨ih, fresh_mono hΓΔ _ _ hb⟩
   | app _ ih => simpa using ih.imp fun _ _ ⟨_, h⟩ => h
 
+/-! ### The judgments still parse with the nominal-sets namespace open -/
+
+section
+open Nominal.Set
+
+example (Γ : Context 𝔸 X) (a : 𝔸) (s t : ntm F X 𝔸) : Bool := (Γ ⊢ a # t) && (Γ ⊢ s ≈α t)
+
+end
+
 end Generic
 
 /-! ### Concrete terms -/

@@ -40,7 +40,7 @@ mutual
 end
 
 /-- Freshness judgment: `Γ ⊢ a # t` means atom `a` is fresh for term `t` under context `Γ`. -/
-notation Γ " ⊢ " a " # " t => fresh Γ a t
+scoped notation:50 Γ:51 " ⊢ " a:51 " # " t:51 => fresh Γ a t
 
 lemma fresh_atm (Γ : Context 𝔸 X) (a b : 𝔸) :
     (Γ ⊢ a # ntm.atm (F := F) b) = (a ≠ b) := by
