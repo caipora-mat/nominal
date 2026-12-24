@@ -17,7 +17,6 @@ the lemmas needed to work with them without unfolding their definitions.
   `alphaEquiv_atm_iff`, `alphaEquiv_mvar_iff`, `alphaEquiv_fapp_iff`,
   `alphaEquiv_abs_self_iff`, `alphaEquiv_abs_ne_iff`, and `= false` lemmas for terms with
   different head constructors.
-* `alphaEquiv_equivalence`, `alphaSetoid`: α-equivalence under `Γ` is an equivalence relation.
 * `fresh_induction`, `alphaEquiv_induction`: rule induction on a `Bool` hypothesis, one case
   per inference rule, through the inductive presentation in `Nominal.Syntax.Derivation`.
 * `alphaEquiv_mono`: α-equivalence is monotone in the context, like `fresh_mono`.
@@ -158,21 +157,6 @@ variable (Γ : Context 𝔸 X) (a b : 𝔸) (π : LPerm 𝔸) (x : X) (f : F)
   simp [alphaEquiv]
 
 end Mismatch
-
-/-! ### α-equivalence is an equivalence relation -/
-
-/-- `Γ ⊢ · ≈α ·` is an equivalence relation, for every context `Γ`. -/
-theorem alphaEquiv_equivalence (Γ : Context 𝔸 X) :
-    Equivalence (fun s t : ntm F X 𝔸 => (Γ ⊢ s ≈α t) = true) :=
-  ⟨alphaEquiv_refl Γ, fun h => alphaEquiv_symm Γ _ _ h,
-    fun h₁ h₂ => alphaEquiv_trans Γ _ _ _ h₁ h₂⟩
-
-/-- The setoid of terms up to α-equivalence under `Γ`. -/
-def alphaSetoid (Γ : Context 𝔸 X) : Setoid (ntm F X 𝔸) :=
-  ⟨_, alphaEquiv_equivalence Γ⟩
-
-@[simp] lemma alphaSetoid_r (Γ : Context 𝔸 X) (s t : ntm F X 𝔸) :
-    (alphaSetoid Γ).r s t ↔ (Γ ⊢ s ≈α t) = true := Iff.rfl
 
 /-! ### Rule induction
 
